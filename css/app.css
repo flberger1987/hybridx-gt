@@ -1,0 +1,47 @@
+/* The frame of the app: page, bar on the left, title, messages, and the parts several pages use. Tokens and buttons are in
+   theme.css, the pages of the box in box.css, the drive in drive.css. */
+
+/* A fixed app screen: no page scroll, no pull-to-refresh, no zoom, no text selection. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { margin: 0; height: 100dvh; background: var(--bg); color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+button { touch-action: manipulation; }
+h1, h2, p, dl, dd, figure { margin: 0; }
+h1 { font: 600 var(--t-1)/1.2 var(--font); letter-spacing: -.01em; } h2 { font: 600 var(--t-3)/1.3 var(--font); }
+a { color: inherit; }
+.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.btns { display: flex; flex-wrap: wrap; gap: var(--s-2); } .spacer { flex: 1; }
+
+/* ---- Bar on the left and the title ---- */
+#rail { position: fixed; inset: 0 auto 0 0; z-index: 2; display: flex; flex-direction: column; gap: 2px; width: var(--rail); box-sizing: border-box; padding: max(var(--s-3), env(safe-area-inset-top)) var(--s-3) max(var(--s-3), env(safe-area-inset-bottom)) max(var(--s-3), env(safe-area-inset-left)); border-right: 1px solid var(--line); background: var(--surface); }
+:root { --rail: 232px; }
+.brand { padding: var(--s-2) var(--s-3) var(--s-6); font: 700 22px/1.2 var(--font); letter-spacing: -.02em; } .brand b { color: var(--brand); font-weight: 800; }
+#rail a { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; padding: 0 var(--s-3); border: 1px solid transparent; border-radius: var(--r); color: var(--ink-2); font-weight: 500; text-decoration: none; transition: background var(--ease), color var(--ease); }
+@media (hover: hover) { #rail a:hover { background: var(--raised); color: var(--ink); } } #rail a[aria-current] { border-color: var(--line-strong); background: var(--selected); color: var(--ink); }
+#rail .out { margin-top: auto; border-color: var(--line-strong); color: var(--ink); }
+#box { position: fixed; inset: 0 0 0 calc(var(--rail) + env(safe-area-inset-left)); display: flex; flex-direction: column; }
+.title { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); flex: none; min-height: 84px; box-sizing: border-box; padding: var(--s-4) var(--gutter); }
+:root { --gutter: 40px; }
+#pages { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 var(--gutter) var(--s-8); } .title + #pages:has([data-view="cars"]:not([hidden]), [data-view="settings"]:not([hidden])) { padding-bottom: 88px; }
+@media (max-width: 1099px), (max-height: 520px) {
+  :root { --rail: 96px; --gutter: 20px; --t-1: 20px; }
+  #rail { padding-inline: max(6px, env(safe-area-inset-left)) 6px; padding-block: 6px; } .brand { display: none; }
+  #rail a { flex-direction: column; justify-content: center; gap: 2px; min-height: 0; flex: 0 1 58px; padding: 0; font-size: 12px; line-height: 1.2; }
+  .title { min-height: 56px; padding-block: var(--s-2); }
+}
+
+/* ---- One message at a time, at the bottom of the box and under the lap times in the drive ---- */
+#message { position: fixed; z-index: 5; bottom: max(24px, env(safe-area-inset-bottom)); left: calc(50% + var(--rail) / 2); transform: translateX(-50%); display: flex; align-items: center; gap: var(--s-3); width: max-content; max-width: min(640px, calc(100vw - var(--rail) - 32px)); box-sizing: border-box; min-height: 44px; padding: 6px 8px 6px 16px; border: 1px solid var(--line-strong); border-radius: var(--r-l); background: var(--raised); box-shadow: var(--shadow); animation: come 160ms ease-out; }
+#message::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); } #message[data-tone="ok"]::before { background: var(--ok); } #message[data-tone="warn"]::before { background: var(--warn); } #message[data-tone="info"]::before { background: var(--info); }
+#messageText { padding-block: 4px; } #messageDo { flex: none; background: var(--selected); } #messageClose { flex: none; padding: 0 8px; } #message:has(#messageDo[hidden]):has(#messageClose[hidden]) { padding-right: 16px; }
+@keyframes come { from { opacity: 0; transform: translate(-50%, 6px); } }
+
+/* ---- Parts of several pages ---- */
+.entry { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); padding: var(--s-3) 0; } .entry + .entry { border-top: 1px solid var(--line); }
+.entry label, .entry b { font-weight: 500; } .entry p { margin-top: 2px; color: var(--ink-2); font-size: var(--t-s); text-wrap: pretty; } .entry > :last-child:not(:first-child) { flex: none; } .entry > div { min-width: 0; }
+.switch { gap: 10px; min-width: 84px; padding: 0 12px 0 8px; font-weight: 400; } .switch i { position: relative; width: 32px; height: 18px; box-sizing: border-box; border: 1px solid var(--ink-3); border-radius: 9px; background: var(--bg); } .switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink-3); transition: transform var(--ease); }
+.switch span { min-width: 24px; text-align: left; } .switch[aria-checked="true"] i { border-color: var(--ink); background: var(--ink); } .switch[aria-checked="true"] i::after { background: var(--bg); transform: translateX(14px); }
+.empty { display: grid; justify-items: start; gap: var(--s-3); max-width: 420px; } .empty p { color: var(--ink-2); }
+progress { appearance: none; width: 100%; height: 6px; border: 0; border-radius: 3px; background: var(--line); overflow: hidden; } progress::-webkit-progress-bar { background: var(--line); } progress::-webkit-progress-value { border-radius: 3px; background: var(--ink); transition: width 200ms linear; } progress::-moz-progress-bar { background: var(--ink); }
+progress:indeterminate::-webkit-progress-bar { background: linear-gradient(90deg, var(--line) 35%, var(--ink-3) 50%, var(--line) 65%) 0 0 / 300% 100%; animation: search 1.6s linear infinite; } @keyframes search { from { background-position: 100% 0; } to { background-position: 0 0; } }
+#bootError { position: fixed; z-index: 9; inset: 24px 24px auto; margin: 0 auto; max-width: 520px; padding: var(--s-4); border: 1px solid var(--bad); border-radius: var(--r-l); background: var(--raised); box-shadow: var(--shadow); } #bootError p { margin: 4px 0 12px; color: var(--ink-2); } #bootError pre { margin: 12px 0 0; max-height: 30vh; overflow: auto; color: var(--ink-2); font-size: 12px; white-space: pre-wrap; }

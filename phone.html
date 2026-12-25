@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d0e10">
+<title>HybridX GT Fernbedienung</title>
+<link rel="stylesheet" href="/css/theme.css">
+<link rel="stylesheet" href="/css/phone.css">
+</head>
+<body>
+<header>
+  <button id="name" class="quiet" aria-label="Auto wählen"><i class="swatch"></i><span><b id="car"></b><small id="state" class="state"></small></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+  <dl><div><dt>Runde</dt><dd id="lap">1</dd></div><div><dt>Letzte</dt><dd id="last"></dd></div><div><dt>Beste</dt><dd id="best"></dd></div></dl>
+  <button id="stop" class="danger">Anhalten</button>
+</header>
+<main>
+  <div class="pad" id="gas"><i class="fill"></i><i class="scale"></i><i class="mid"></i><span class="from">Gas</span><span class="to">Bremse</span><i class="cap"></i></div>
+  <div id="info">
+    <p id="tempo"><b id="speed" class="num">0,0</b><small>m/s</small></p>
+    <p id="note" aria-live="polite"></p>
+    <div class="segments"><button id="self" aria-pressed="true">Ich fahre</button><button id="auto" aria-pressed="false">Automodus</button></div>
+  </div>
+  <div class="pad" id="steer"><i class="fill"></i><i class="scale"></i><i class="mid"></i><span class="from">Links</span><span class="to">Rechts</span><i class="cap"></i></div>
+</main>
+
+<section id="gate" aria-live="polite">
+  <p class="brand">Hybrid<b>X</b> GT</p>
+  <div><h1></h1><p></p><i class="busy" hidden></i><button id="retry" class="primary" hidden>Noch einmal versuchen</button></div>
+</section>
+
+<section id="pick" hidden>
+  <div class="head"><h1>Autos</h1><small id="me" class="muted"></small><button id="closePick">Zurück</button></div>
+  <p id="pickHelp" class="muted">Tippe auf ein Auto, um es zu steuern.</p>
+  <div id="cars"></div>
+  <div id="raceBar" hidden><button id="raceStop" class="danger">Anhalten</button><button id="grand">Rennen</button><button id="raceGo" class="primary"></button></div>
+</section>
+<div id="count" aria-live="assertive" hidden><span><i></i><i></i><i></i></span><b class="num"></b><small></small></div>
+<script type="module" src="/js/phone.js"></script>
+</body>
+</html>

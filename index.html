@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d0e10">
+<title>HybridX GT</title>
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/box.css">
+<link rel="stylesheet" href="css/drive.css">
+</head>
+<body>
+<!-- Icons, used with <use href="#i-name"> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M3.5 11h6M14.5 11h6M12 14.5V21"/></symbol>
+  <symbol id="i-track" viewBox="0 0 24 24"><path d="M7 4h9a5 5 0 0 1 0 10h-5a3 3 0 0 0 0 6h9M7 4a3 3 0 0 0 0 6h2"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><path d="M18.85 10.54 L21.90 10.61 L21.90 13.39 L18.85 13.46 L17.87 15.81 L19.99 18.02 L18.02 19.99 L15.81 17.87 L13.46 18.85 L13.39 21.90 L10.61 21.90 L10.54 18.85 L8.19 17.87 L5.98 19.99 L4.01 18.02 L6.13 15.81 L5.15 13.46 L2.10 13.39 L2.10 10.61 L5.15 10.54 L6.13 8.19 L4.01 5.98 L5.98 4.01 L8.19 6.13 L10.54 5.15 L10.61 2.10 L13.39 2.10 L13.46 5.15 L15.81 6.13 L18.02 4.01 L19.99 5.98 L17.87 8.19 Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-6v-6h-4v6H4z"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M3 16v-3.5l2-1 2.5-4.5h7l3.5 4 3 1.5V16h-2M5 16H3M9.5 16h5"/><circle cx="7.2" cy="16.5" r="2"/><circle cx="16.8" cy="16.5" r="2"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7.5 15l3.5-5 3.5 3 4.5-7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 21V4M5.5 4.5h13v9h-13M12 4.5v9M5.5 9h13"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<div id="bootError" role="alert" hidden>
+  <b>HybridX GT konnte nicht starten.</b>
+  <p>Oft hat der Browser nach einem Update alte und neue Dateien gemischt.</p>
+  <button class="primary" onclick="location.reload()">Neu laden</button>
+  <pre></pre>
+</div>
+
+<!-- The box: prepare and look at the results -->
+<nav id="rail" aria-label="Bereiche">
+  <span class="brand">Hybrid<b>X</b> GT</span>
+  <a href="#start" data-go="start"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Start</span></a>
+  <a href="#autos" data-go="cars"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg><span>Autos</span></a>
+  <a href="#strecke" data-go="track"><svg class="ic" aria-hidden="true"><use href="#i-track"/></svg><span>Strecke</span></a>
+  <a href="#analyse" data-go="analysis"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg><span>Analyse</span></a>
+  <a href="#einstellungen" data-go="settings"><svg class="ic" aria-hidden="true"><use href="#i-cog"/></svg><span>Einstellungen</span></a>
+  <a href="#fahrt" data-go="drive" class="out"><svg class="ic" aria-hidden="true"><use href="#i-wheel"/></svg><span>Fahrt</span></a>
+</nav>
+
+<main id="box">
+  <header class="title"><h1 id="title">Start</h1><button id="haltAll" class="danger" hidden>Alle anhalten</button></header>
+  <div id="pages">
+
+    <section data-view="start" class="start">
+      <ol id="steps">
+        <li data-step="car">
+          <h2>Auto verbinden</h2><p class="is" id="startCar"></p><a class="more" href="#autos" data-go="cars">Zu den Autos</a>
+          <div class="do">
+            <p id="startWhy"></p>
+            <div class="btns"><button id="startConnect" class="primary">Auto verbinden</button><button id="demoCar" class="quiet">Ohne Auto ausprobieren</button></div>
+          </div>
+        </li>
+        <li data-step="track">
+          <h2>Strecke scannen</h2><p class="is" id="startTrack"></p><a class="more" href="#strecke" data-go="track">Zur Strecke</a>
+          <div class="do">
+            <p>Stelle das Auto in Fahrtrichtung auf die Strecke. Es fährt langsam eine Runde und liest dabei jedes Teil.</p>
+            <div class="btns"><button id="startScan" class="primary" data-starts>Strecke scannen</button><button class="quiet" data-go="drive">Ohne Strecke fahren</button></div>
+          </div>
+        </li>
+        <li data-step="drive">
+          <h2>Fahren</h2><p class="is"></p>
+          <div class="do">
+            <p>Du fährst selbst, oder das Auto fährt im Automodus. Umschalten geht jederzeit, mit Gas oder Bremse übernimmst du.</p>
+            <div class="btns"><button id="startDrive" class="primary">Fahren</button><button id="startAuto" data-starts>Automodus starten</button></div>
+          </div>
+        </li>
+      </ol>
+      <div class="stage"></div>
+    </section>
+
+    <section data-view="cars" class="cars" hidden>
+      <div class="listing">
+        <div class="btns"><button id="connect"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Auto verbinden</span></button><button id="raceAll" data-starts>Im Automodus starten</button></div>
+        <p id="raceText" class="muted small"></p>
+        <div id="raceSet" class="panel"><h2>Rennen</h2><label><span>Startart</span><select id="raceStart"></select></label><label><span>Länge</span><select id="raceLaps"></select></label><button id="racing" data-starts><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span>Rennen starten</span></button><p class="muted small">Zuerst fahren alle Autos mit Haken eine langsame Aufwärmrunde und stellen sich auf. Danach zählt die Ampel herunter.</p></div>
+        <div id="carList"></div>
+        <p class="muted small" id="aidHelp"></p>
+        <p class="muted small">Im Automodus halten die Autos Abstand und überholen nicht. Liegt eines neben der Strecke, fahren die anderen langsam.</p>
+      </div>
+      <div class="beside">
+        <figure class="stage"><canvas id="showroom" aria-hidden="true"></canvas><figcaption><button id="stagePrev" class="quiet" aria-label="Voriges Modell"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button><span><b id="stageName"></b><small id="stageModel"></small></span><button id="stageNext" class="quiet" aria-label="Nächstes Modell"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button></figcaption></figure>
+        <div id="phones" class="panel">
+          <h2>Mit dem Handy fahren</h2>
+          <p id="phoneText" class="muted"></p>
+          <div id="phoneDoor" hidden><svg id="phoneQr" role="img" aria-label="QR-Code für das Handy"></svg><div><b id="phoneLink"></b><p class="muted small" id="phoneMore"></p><p class="muted small">Lass dieses Fenster im Vordergrund, sonst halten alle Autos an. Der Zugang gilt nur mit dem Code und schließt mit der App.</p></div></div>
+          <button id="phoneOpen"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>Handy verbinden</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section data-view="track" class="trackpage" hidden>
+      <div class="plan"><svg id="trackMap" role="img" aria-label="Strecke von oben"></svg><p id="trackEmpty">Noch keine Strecke gescannt</p></div>
+      <div class="facts">
+        <dl><div><dt>Teile</dt><dd id="trackPieces"></dd></div><div><dt>Länge</dt><dd id="trackLength"></dd></div><div><dt>Kalibrierung</dt><dd id="trackFit"></dd></div></dl>
+        <p id="trackText" role="status"></p>
+        <div id="trackJob" hidden><p id="scanText"></p><progress id="scanBar" max="1" aria-labelledby="scanText"></progress><button id="scanStop">Abbrechen</button></div>
+        <div id="trackActions" class="btns"><button id="scanStart" data-starts>Strecke scannen</button><button id="calibrate" data-starts>Kalibrieren</button><button id="trackClear" class="quiet">Löschen</button></div>
+        <div id="trackSure" hidden><p>Strecke löschen? Danach musst du sie neu scannen.</p><div class="btns"><button id="trackGone" class="danger">Strecke löschen</button><button id="trackKeep">Behalten</button></div></div>
+        <p class="muted small"><b>Scannen:</b> Das Auto fährt eine langsame Runde und liest jedes Teil. Du kannst dabei auch selbst fahren.</p>
+        <p class="muted small"><b>Kalibrieren:</b> Vier Runden mit steigendem Tempo messen dein Auto. Danach stimmen Position und Automodus genauer.</p>
+      </div>
+    </section>
+
+    <section data-view="analysis" class="analysis" hidden>
+      <div id="mapNone" class="empty"><h2>Noch keine Strecke</h2><p>Die Analyse zeigt die gefahrene Linie auf der gescannten Strecke.</p><button class="primary" data-go="track">Zur Strecke</button></div>
+      <div id="mapPanel" hidden>
+        <div class="tools"><select id="mapWho" aria-label="Auto" hidden></select><div class="segments" id="mapKeys" role="group" aria-label="Farbe der Linie"></div></div>
+        <div class="plan"><canvas id="mapCanvas" aria-label="Strecke mit der gefahrenen Linie"></canvas><p class="scale"><span id="mapLow"></span><i id="mapRamp"></i><span id="mapHigh"></span></p><div id="mapTip" hidden></div></div>
+        <div id="pastStrip" class="strip"><figure><figcaption>Tempo, letzte 12 Sekunden</figcaption><canvas id="pastSpeed"></canvas></figure><figure><figcaption>Gas und Bremse als Kraft: oben schiebt, unten bremst</figcaption><canvas id="pastForce"></canvas></figure></div>
+        <div id="tuneStrip" class="strip" hidden>
+          <figure><figcaption>Tempo über der Strecke <span class="legend"><i class="now"></i>jetzt <i class="best"></i>beste Runde <i class="last"></i>letzte Runde <i class="plan"></i>Plan</span></figcaption><canvas id="tuneChart"></canvas></figure>
+          <figure><figcaption>Rutschen über der Strecke <span class="legend"><i class="now"></i>jetzt <i class="last"></i>letzte Runde <i class="plan"></i>Grenze</span></figcaption><canvas id="tuneSlide"></canvas></figure>
+        </div>
+        <aside>
+          <div class="segments" role="group" aria-label="Ansicht"><button id="tabValues">Werte</button><button id="tabTune">Abstimmung</button></div>
+          <div id="values">
+            <p class="big"><b id="mapSpeed" class="num">0,00</b> m/s</p>
+            <dl><dt>Gas</dt><dd id="mapGas"></dd><dt>Längs</dt><dd id="mapAlong"></dd><dt>Quer</dt><dd id="mapSide"></dd><dt>Rutschen</dt><dd id="mapSlide"></dd><dt>Letzte Runde</dt><dd id="mapLast"></dd><dt>Beste Runde</dt><dd id="mapBest"></dd></dl>
+            <canvas id="forceCanvas" aria-label="Kräfte am Auto"></canvas>
+            <div class="entry"><div><b id="map3dName">Farben im 3D-Bild</b><p>Dieselbe Linie liegt auch auf der Strecke in der Fahrt.</p></div><button id="map3d" class="switch" role="switch" aria-labelledby="map3dName"><i></i><span></span></button></div>
+            <p class="muted small">Dicke Linie: diese Runde. Dünne Linie: letzte Runde. Die Lage in der Spur ist aus Querkraft und Tempo geschätzt, das Auto meldet sie nicht.</p>
+          </div>
+          <div id="tunePanel" hidden>
+            <p class="live"><b id="tuneLaps"></b><span id="tuneNow"></span></p>
+            <button id="tuneStart" data-starts>Automodus starten</button>
+            <p id="tuneLoss" class="small"></p>
+            <div class="entry"><div><b>Optimieren</b><p id="tuneSearch"></p></div><button id="tuneAuto">Optimieren</button></div>
+            <div class="entry"><div><b>Bremstest</b><p>Bremst auf der längsten Geraden jede Runde stärker, bis das Auto schlingert. Der beste Wert wird zum Bremsdruck.</p></div><button id="tuneBrake" data-starts>Starten</button></div>
+            <div class="entry"><div><b>Lenkung messen</b><p>Zwölf ruhige Runden mit etwas Lenkung nach rechts und links. Danach fährt der Automodus auf Zügig und Limit die Ideallinie. <span id="tuneAcross"></span></p></div><button id="tuneLine" data-starts>Starten</button></div>
+            <div class="entry"><div><b id="tuneLearnName">Lernen</b><p>Wird jede saubere Runde etwas schneller und merkt sich Stellen, an denen das Auto rutscht.</p></div><button id="tuneLearn" class="switch" role="switch" aria-labelledby="tuneLearnName"><i></i><span></span></button></div>
+            <h2>Automodus</h2><div id="tuneAutoValues" class="sliders"></div>
+            <h2>Selbst fahren</h2><div id="tuneHandValues" class="sliders"></div>
+            <button id="tuneForget" class="quiet">Alles zurücksetzen</button>
+            <div id="tuneSure" hidden><p>Werte und Gelerntes zurücksetzen?</p><div class="btns"><button id="tuneGone" class="danger">Zurücksetzen</button><button id="tuneKeep">Behalten</button></div></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section data-view="settings" class="settings" hidden><div id="settingsList"></div></section>
+  </div>
+</main>
+
+<!-- The drive: the whole screen -->
+<section id="drive" data-view="drive" aria-label="Fahrt" hidden>
+  <canvas id="world"></canvas>
+  <div id="worldLoad" role="status" hidden></div>
+  <header class="bar">
+    <button id="toBox"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>Box</span></button>
+    <div class="segments" role="group" aria-label="Fahrer"><button id="driveSelf">Ich fahre</button><button id="driveAuto">Automodus</button></div>
+    <span id="driverState"></span>
+    <span class="spacer"></span>
+    <button id="camBtn" class="iconbtn" aria-label="Kamera wechseln" title="Kamera wechseln (C)"><svg class="ic" aria-hidden="true"><use href="#i-cam"/></svg></button>
+    <button id="engineBtn" class="iconbtn" aria-label="Motor" title="Motor an und aus" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-power"/></svg></button>
+    <button id="phoneBtn" class="iconbtn" aria-label="Handy verbinden" title="Handy verbinden"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></button>
+    <button id="finishAll" title="Fährt die Runde zu Ende und hält vor Start/Ziel" aria-label="Runde beenden" hidden><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span>Runde beenden</span></button>
+    <button id="stopAll">Alle anhalten</button>
+  </header>
+  <button id="laps" title="Tippen setzt die Zeiten zurück"><span id="lapNo"></span><b id="lapNow" class="num"></b><span class="then">Letzte <b id="lapLast" class="num"></b></span><span class="then">Beste <b id="lapBest" class="num"></b></span></button>
+  <div id="grid" hidden><ol id="order" aria-label="Autos"></ol><button id="raceGo" class="primary"></button><button id="raceDrive">Rennen starten</button></div>
+  <div id="startLights" role="status" hidden><span><i></i><i></i><i></i></span><b id="lightsText" class="num"></b></div>
+  <div id="raceResult" class="panel" hidden><h2>Ergebnis</h2><table><thead><tr><th></th><th>Auto</th><th>Zeit</th><th>Beste Runde</th></tr></thead><tbody id="resultRows"></tbody></table><div class="btns"><button id="raceAgain" class="primary">Noch ein Rennen</button><button id="resultClose">Schließen</button></div></div>
+  <div id="phoneSheet" hidden><button id="phoneClose" class="iconbtn quiet" aria-label="Schließen"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <svg id="miniMap" aria-hidden="true"></svg>
+
+  <div id="controls">
+    <div class="zone" id="throttleZone">
+      <div class="track slider-only" id="throttleTrack">
+        <span class="label up">Gas</span><span class="label down">Bremse</span>
+        <div class="knob" id="throttleKnob"><div class="swipehint"><b>−</b><i></i><em></em><i></i><b>+</b></div></div>
+      </div>
+      <div id="pedals" class="wheel-only">
+        <div class="pedal" id="brakePedal"><div class="fill"></div><div class="swipehint"><b>−</b><i></i><em></em><i></i><b>+</b></div><span>Bremse</span></div>
+        <div class="pedal" id="gasPedal"><div class="fill"></div><div class="swipehint"><b>−</b><i></i><em></em><i></i><b>+</b></div><span>Gas</span></div>
+      </div>
+      <button class="paddle real-only manual-only" id="shiftDown" title="Runterschalten (Q)" aria-label="Runterschalten">−</button>
+    </div>
+    <div id="center">
+      <svg id="gauge" viewBox="0 0 200 200" aria-label="Tacho">
+        <g id="ticks"></g>
+        <path id="speedArc" d=""/>
+        <path id="rpmArc" class="real-only" d=""/>
+        <line id="needle" x1="100" y1="100" x2="100" y2="28"/>
+        <text id="speedText" x="100" y="102">0</text>
+        <text id="unitText" x="100" y="122">km/h</text>
+        <text id="gearText" class="real-only" x="100" y="166">1</text>
+      </svg>
+      <div id="hud" aria-hidden="true">
+        <div class="read"><span id="hudGear">N</span><b id="hudSpeed" class="num">0</b><small id="hudUnit">km/h</small></div>
+        <div id="hudRevs" class="real-only"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="pedalbars"><i><u id="hudBrake"></u></i><i><u id="hudGas"></u></i></div>
+        <span id="curveHint">Kurventempo</span>
+      </div>
+      <div id="tiltBar" aria-label="Lenkung"><i></i><b id="tiltDot" class="straight"></b></div>
+    <svg id="hshift" class="stick-only" viewBox="0 0 120 120" aria-label="Schalthebel">
+      <path class="gate" d="M25 24V96M60 24V96M95 24V96M25 60H95"/>
+      <path class="gateline" d="M25 24V96M60 24V96M95 24V96M25 60H95"/>
+      <text class="gl" data-g="1" x="25" y="6">1</text><text class="gl" data-g="3" x="60" y="6">3</text><text class="gl" data-g="5" x="95" y="6">5</text>
+      <text class="gl" data-g="2" x="25" y="115">2</text><text class="gl" data-g="4" x="60" y="115">4</text><text class="gl" data-g="-1" x="95" y="115">R</text>
+      <circle id="hsKnob" cx="25" cy="24" r="11"/>
+    </svg>
+    </div>
+    <div class="zone" id="steerZone">
+    <svg id="wheel" viewBox="0 0 200 200" aria-label="Lenkrad">
+      <path class="ref" d="M 100 2 L 93 -6 L 107 -6 Z" transform="translate(0 6)"/>
+      <g id="wheelRot">
+        <circle class="rim" cx="100" cy="100" r="82"/>
+        <circle class="rimline" cx="100" cy="100" r="90"/>
+        <line class="spoke" x1="100" y1="100" x2="22" y2="108"/>
+        <line class="spoke" x1="100" y1="100" x2="178" y2="108"/>
+        <line class="spoke" x1="100" y1="100" x2="100" y2="178"/>
+        <circle class="hub" cx="100" cy="100" r="24"/>
+        <rect id="wheelMark" x="94" y="10" width="12" height="18" rx="3"/>
+      </g>
+    </svg>
+      <div class="track slider-only" id="steerTrack">
+        <div class="deadzone" id="deadzone"></div>
+        <div class="centermark"></div>
+        <span class="label left">L</span><span class="label right">R</span>
+        <div class="knob" id="steerKnob"></div>
+      </div>
+      <button class="paddle real-only manual-only" id="shiftUp" title="Hochschalten (E)" aria-label="Hochschalten">+</button>
+    </div>
+  </div>
+  <p id="keysHint"><kbd>↑</kbd><kbd>↓</kbd> Gas und Bremse <kbd>←</kbd><kbd>→</kbd> Lenken <kbd>Leertaste</kbd> Alle anhalten</p>
+  <div id="rotate">Halte das Handy quer.<br>Linker Daumen: Gas. Rechter Daumen: Lenkung.</div>
+</section>
+
+<dialog id="gallery" aria-labelledby="galleryTitle">
+  <header><div><h2 id="galleryTitle"></h2><p id="galleryDevice" class="muted small"></p></div><button id="galleryClose" class="iconbtn quiet" aria-label="Schließen"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+  <div class="body"><figure class="stage"><figcaption><span><b id="galleryName"></b><small id="galleryModel"></small></span></figcaption></figure><div id="galleryList"></div></div>
+</dialog>
+<div id="message" role="status" hidden><span id="messageText"></span><button id="messageDo"></button><button id="messageClose" class="quiet" aria-label="Meldung schließen"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+
+<!-- Start watchdog (classic script, runs even if the modules fail). After a deploy the browser can mix
+     cached old and new modules; one failed import stops the whole app. Then show the error and a reload button. -->
+<script>
+  (function () {
+    var errors = [], timer = 0;
+    function check() {
+      if (window.__hybridxReady) return;
+      var box = document.getElementById('bootError');
+      box.querySelector('pre').textContent = errors.join('\n') || 'The app did not start. / Die App ist nicht gestartet.';
+      box.hidden = false;
+    }
+    function note(text) { errors.push(text); clearTimeout(timer); timer = setTimeout(check, 400); }
+    addEventListener('error', function (e) { note(e.message || (e.target && e.target.src ? 'not loaded: ' + e.target.src : 'load error')); }, true);
+    addEventListener('unhandledrejection', function (e) { note(String(e.reason && e.reason.message || e.reason)); });
+    addEventListener('load', function () { setTimeout(check, 4000); });
+  })();
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

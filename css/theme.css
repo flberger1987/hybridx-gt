@@ -1,0 +1,65 @@
+/* Design tokens and basic parts, shared by the app, the phone page and the diagnostics page. Rules: docs/gestaltung.md. */
+@font-face { font-family: "Saira Condensed"; font-weight: 600; font-display: swap; src: url(../assets/font/SairaCondensed-SemiBold.woff2) format("woff2"); }
+@font-face { font-family: "Saira Condensed"; font-weight: 700 900; font-display: swap; src: url(../assets/font/SairaCondensed-ExtraBold.woff2) format("woff2"); }
+
+:root {
+  color-scheme: dark;
+  /* surfaces, from the back to the front */
+  --bg: #0d0e10; --surface: #15171a; --raised: #1d2024; --hover: #262a2f; --selected: #2e333a;
+  --line: #2a2e33; --line-strong: #4a5058;
+  /* ink */
+  --ink: #f3f4f5; --ink-2: #b3b8bf; --ink-3: #868d96;
+  /* the main action */
+  --action: #f3f4f5; --action-ink: #0d0e10; --action-hover: #ffffff;
+  /* meaning */
+  --brand: #e2001a; --stop: #c8102e; --stop-hover: #e0203c;
+  --ok: #46b981; --warn: #e5a83b; --info: #5b9ee6; --bad: #f0616d;
+  /* type */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --num: "Saira Condensed", "Arial Narrow", system-ui, sans-serif;
+  --t-1: 28px; --t-2: 20px; --t-3: 16px; --t: 15px; --t-s: 13px;
+  /* space and shape */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-6: 24px; --s-8: 32px;
+  --r: 8px; --r-l: 12px; --hit: 36px;
+  --ease: 160ms cubic-bezier(.2, 0, 0, 1);
+  --shadow: 0 12px 40px #0008;
+  font: 400 var(--t)/1.45 var(--font);
+}
+@media (pointer: coarse) { :root { --hit: 44px; } }
+
+/* Running numbers in Saira: it has no figures of equal width, so each sits in a cell (figures() in js/ui.js). */
+.num { font-family: var(--num); } .num i { display: inline-block; width: .5em; text-align: center; font-style: normal; }
+
+/* Buttons: .primary once per view, .danger only to stop or delete, .quiet inside lists and bars. */
+button, .button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: var(--hit); padding: 0 var(--s-4); box-sizing: border-box;
+  border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--raised); color: var(--ink); font: 500 var(--t)/1.2 var(--font); text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background var(--ease), border-color var(--ease), opacity var(--ease);
+}
+button.primary { border-color: transparent; background: var(--action); color: var(--action-ink); font-weight: 600; }
+button.danger { border-color: transparent; background: var(--stop); color: #fff; font-weight: 600; }
+button.quiet { border-color: transparent; background: transparent; color: var(--ink-2); }
+button[aria-pressed="true"], button[aria-selected="true"], button.on { background: var(--selected); border-color: var(--ink-3); color: var(--ink); }
+/* A finger leaves the hover behind: only for devices with a real pointer. */
+@media (hover: hover) {
+  button:enabled:hover, .button:hover { background: var(--hover); } button.quiet:enabled:hover { color: var(--ink); } button[aria-pressed="true"]:enabled:hover { background: var(--selected); }
+  button.primary:enabled:hover { background: var(--action-hover); } button.danger:enabled:hover { background: var(--stop-hover); }
+}
+button:disabled { opacity: .4; cursor: default; }
+:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+
+/* One of a few: buttons side by side in one frame. */
+.segments { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: calc(var(--r) + 2px); background: var(--bg); }
+.segments button { min-height: calc(var(--hit) - 6px); border-color: transparent; background: transparent; color: var(--ink-2); }
+.segments button[aria-pressed="true"], .segments button[aria-selected="true"], .segments button.on { background: var(--selected); color: var(--ink); }
+
+select, input[type="text"], input[type="number"], textarea { min-height: var(--hit); padding: 0 var(--s-3); box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--raised); color: var(--ink); font: 400 var(--t)/1.2 var(--font); }
+input[type="number"] { width: 84px; font-variant-numeric: tabular-nums; } textarea { padding: 8px var(--s-3); line-height: 1.45; resize: vertical; } ::placeholder { color: var(--ink-3); opacity: 1; }
+input[type="range"], input[type="checkbox"] { accent-color: var(--ink); }
+
+.panel { padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); }
+.muted { color: var(--ink-2); } .small { font-size: var(--t-s); }
+.state { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--ink-2); } .state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+.state.ok::before { background: var(--ok); } .state.warn::before { background: var(--warn); } .state.bad::before { background: var(--bad); } .state.info::before { background: var(--info); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

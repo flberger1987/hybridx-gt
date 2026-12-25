@@ -1,0 +1,84 @@
+/* The remote control on the phone (phone.html). Colours, type and buttons come from theme.css. */
+:root { --c: var(--ink-3); --gap: 12px; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: var(--bg); color: var(--ink); }
+body { position: fixed; inset: 0; display: flex; flex-direction: column; gap: var(--gap); height: 100dvh; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* The notch and the bar at the bottom of an iPhone. */
+body, section { padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+h1, p, dl, dd { margin: 0; } h1 { font-size: var(--t-2); font-weight: 600; line-height: 1.25; }
+button { touch-action: manipulation; }
+/* On touch, hover stays on the button that was tapped last. */
+@media (hover: none) { button.quiet:hover { background: transparent; } button.danger:hover { background: var(--stop); } .segments button:not([aria-pressed="true"]):hover { background: transparent; } }
+button:active { filter: brightness(1.25); }
+
+/* ---- Top: the car, the laps, stop ---- */
+header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 20px; }
+#name { justify-content: flex-start; gap: 12px; min-height: 48px; padding: 0 8px 0 0; text-align: left; color: var(--ink); }
+#name span { min-width: 0; display: grid; gap: 3px; } #name b { overflow: hidden; text-overflow: ellipsis; font-size: var(--t-3); font-weight: 600; }
+#name svg { flex: none; width: 16px; fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.swatch { flex: none; align-self: stretch; width: 4px; margin: 4px 0; border-radius: 2px; background: var(--c); }
+.state { font-size: var(--t-s); font-weight: 400; }
+dl { display: flex; gap: 20px; } dl div { min-width: 46px; } dl div:first-child { min-width: 36px; }
+dt { color: var(--ink-3); font-size: 12px; line-height: 1.3; } dd { font: 600 20px/1.2 var(--num); white-space: nowrap; }
+dd i, #speed i { display: inline-block; width: .5em; text-align: center; font-style: normal; }
+#stop { min-height: 48px; min-width: 116px; }
+
+/* ---- Two thumbs, and the display between them ---- */
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(206px, .92fr) minmax(0, 1.5fr); gap: var(--gap); }
+/* --v: where the thumb is, -1..1. --d: how far it can go. Both come from phone.js. */
+.pad { --v: 0; --d: 60px; --cap: 56px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.pad > * { position: absolute; pointer-events: none; }
+.pad span { color: var(--ink-3); font-size: var(--t-s); transition: color var(--ease); }
+.fill { background: var(--ink-3); opacity: .28; } .mid { background: var(--ink-3); }
+.cap { border: 1px solid var(--line-strong); border-radius: var(--r-l); background: var(--hover); box-shadow: 0 2px 10px #0006; }
+.cap::after { content: ""; position: absolute; inset: 0; margin: auto; border-radius: 2px; background: var(--c); }
+/* The thumb moves it at once. Only the way back is soft, and only on the screen. */
+.fill, .cap { transition: transform 200ms cubic-bezier(.2, .8, .25, 1); } .held .fill, .held .cap { transition: none; }
+.held { border-color: var(--line-strong); } .held .cap { background: var(--selected); border-color: var(--ink-3); }
+.held[data-way="up"] .from, .held[data-way="down"] .to { color: var(--ink); }
+
+#gas[data-way="up"] .fill { background: var(--info); opacity: .5; }
+#gas .fill { left: 0; right: 0; top: 50%; height: var(--d); transform-origin: 50% 0; transform: scaleY(var(--v)); }
+#gas .mid { left: 0; right: 0; top: 50%; height: 1px; }
+#gas .cap { left: 10px; right: 10px; top: calc(50% - var(--cap) / 2); height: var(--cap); transform: translateY(calc(var(--v) * var(--d))); } #gas .cap::after { width: 40px; height: 3px; }
+#gas span { left: 0; right: 0; text-align: center; } #gas .from { top: 10px; } #gas .to { bottom: 10px; }
+#steer .fill { top: 0; bottom: 0; left: 50%; width: var(--d); transform-origin: 0 50%; transform: scaleX(var(--v)); }
+#steer .mid { top: 0; bottom: 0; left: 50%; width: 1px; }
+#steer .cap { top: 38px; bottom: 38px; left: calc(50% - var(--cap) / 2); width: var(--cap); transform: translateX(calc(var(--v) * var(--d))); } #steer .cap::after { width: 3px; height: 40px; }
+#steer span { bottom: 10px; } #steer .from { left: 14px; } #steer .to { right: 14px; }
+/* A mark at every quarter, on both edges. */
+#gas .scale { left: 0; right: 0; top: calc(50% - var(--d)); height: calc(var(--d) * 2 + 1px); background: repeating-linear-gradient(180deg, var(--line-strong) 0 1px, transparent 1px calc(var(--d) / 4)); -webkit-mask: linear-gradient(90deg, #000 8px, transparent 0 calc(100% - 8px), #000 0); mask: linear-gradient(90deg, #000 8px, transparent 0 calc(100% - 8px), #000 0); }
+#steer .scale { top: 0; bottom: 0; left: calc(50% - var(--d)); width: calc(var(--d) * 2 + 1px); background: repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px calc(var(--d) / 4)); -webkit-mask: linear-gradient(180deg, #000 8px, transparent 0 calc(100% - 8px), #000 0); mask: linear-gradient(180deg, #000 8px, transparent 0 calc(100% - 8px), #000 0); }
+
+#info { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; gap: 8px; min-width: 0; text-align: center; }
+#tempo { align-self: center; display: grid; justify-items: center; } #speed { font-size: clamp(64px, 27vh, 116px); font-weight: 700; line-height: 1; } #tempo small { margin-top: 2px; color: var(--ink-3); font-size: var(--t); }
+#note { display: grid; align-content: center; min-height: 2.8em; font-size: var(--t); line-height: 1.35; color: var(--ink-2); text-wrap: balance; } #note.warn { color: var(--warn); }
+.segments { width: 100%; } .segments button { flex: 1; padding: 0 6px; }
+
+@media (orientation: portrait) {
+  body { gap: 16px; } header { grid-template-columns: minmax(0, 1fr) auto; gap: 16px 12px; } dl { grid-column: 1 / 3; grid-row: 2; gap: 0; padding: 12px 0; border: solid var(--line); border-width: 1px 0; } dl div { flex: 1; }
+  main { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.6fr); gap: 16px 12px; } #info { grid-column: 1 / 3; grid-row: 1; } #tempo { padding: 12px 0 0; } #speed { font-size: 104px; }
+}
+
+/* ---- Instead of the controls: what is missing ---- */
+section { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; background: var(--bg); }
+#gate > div { margin: auto; width: 100%; max-width: 420px; } #gate h1 { font-size: var(--t-1); } #gate div p { margin-top: 8px; color: var(--ink-2); font-size: 17px; } #gate button { margin-top: 24px; }
+.brand { font: 700 20px/1 var(--num); } .brand b { color: var(--brand); font-weight: inherit; }
+.busy { display: block; width: 100%; height: 2px; margin-top: 24px; overflow: hidden; background: var(--line); } .busy::after { content: ""; display: block; width: 30%; height: 100%; background: var(--ink-2); animation: busy 1.4s ease-in-out infinite alternate; }
+@keyframes busy { from { transform: translateX(0); } to { transform: translateX(233%); } }
+
+/* ---- The cars: mark them to start together, tap one to drive it ---- */
+#pick { gap: 12px; overflow: auto; touch-action: pan-y; } .head { display: flex; align-items: center; gap: 16px; min-height: 48px; } .head h1 { flex: 1; } #pickHelp { margin-top: -8px; font-size: var(--t-s); }
+#cars { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.row { display: flex; gap: 6px; } .row button { border-color: var(--line); background: var(--surface); }
+.mark { flex: none; width: 56px; padding: 0; } .mark svg { width: 26px; height: 26px; padding: 2px; box-sizing: border-box; border: 1.5px solid var(--ink-3); border-radius: 7px; fill: none; stroke: transparent; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mark[aria-checked="true"] svg { border-color: var(--action); background: var(--action); stroke: var(--action-ink); }
+.take { flex: 1; min-width: 0; justify-content: flex-start; gap: 14px; min-height: 64px; padding: 8px 16px 8px 12px; text-align: left; white-space: normal; }
+.row .take[aria-pressed="true"] { background: var(--selected); border-color: var(--ink-3); } .take span { display: grid; gap: 4px; } .take b { font-size: var(--t-3); font-weight: 600; }
+#raceBar { position: sticky; bottom: 0; display: grid; grid-template-columns: minmax(96px, 1fr) minmax(96px, 1fr) 2.2fr; gap: 10px; margin-top: auto; padding-top: 8px; background: var(--bg); } #raceBar button { min-height: 52px; }
+
+/* ---- 3, 2, 1: the start lights, and before the thumbs take over. The controls stay in reach under it. ---- */
+#count { position: fixed; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 10px; background: #0d0e1099; pointer-events: none; }
+#count span { display: flex; gap: 14px; } #count i { width: 34px; height: 34px; border-radius: 50%; background: var(--selected); } #count i.on { background: var(--brand); box-shadow: 0 0 22px var(--brand); } #count.go i { background: #1fc66b; box-shadow: 0 0 22px #1fc66b; }
+#count b { font-size: 120px; font-weight: 800; line-height: .95; } #count small { font-size: var(--t-3); }

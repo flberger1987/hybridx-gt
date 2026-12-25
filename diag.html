@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0e10">
+<title>HybridX GT Diagnose</title>
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/diag.css">
+</head>
+<body>
+<header>
+  <a class="button quiet" href="index.html" id="back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Zur App</a>
+  <h1>Diagnose</h1>
+  <span id="status" class="state">nicht verbunden</span>
+  <span id="rate" class="small"></span>
+  <button id="connect" class="primary"><span>Verbinden</span></button>
+  <button id="stop" class="danger">Anhalten</button>
+</header>
+<div id="notice" role="alert"></div>
+
+<main>
+<p class="muted intro">Für Versuche am echten Auto: Werte mitlesen, einzelne Befehle senden, fünf geführte Prüfungen. Alles landet im Bericht und bleibt in diesem Browser gespeichert.</p>
+
+<section class="panel" id="live">
+  <h2>Messwerte</h2>
+  <table>
+    <thead><tr><th>Größe</th><th>Wert</th><th>Roh</th><th>Byte</th></tr></thead>
+    <tbody>
+      <tr><th>Streckenteil</th><td id="tileNow">–</td><td data-raw="12">–</td><td>12</td></tr>
+      <tr><th>Tempo</th><td id="speed">–</td><td data-raw="16">–</td><td>16</td></tr>
+      <tr><th>Beschleunigung längs</th><td id="ahead">–</td><td data-raw="1">–</td><td>1</td></tr>
+      <tr><th>Beschleunigung quer</th><td id="right">–</td><td data-raw="3">–</td><td>3</td></tr>
+      <tr><th>Akku, geschätzt</th><td id="battPct">–</td><td id="battRaw" data-raw="10">–</td><td>10</td></tr>
+      <tr><th>Gaswert, den das Auto meldet</th><td id="echo">–</td><td data-raw="14">–</td><td>14</td></tr>
+      <tr><th>Paketzähler</th><td id="counter">–</td><td data-raw="9">–</td><td>9</td></tr>
+    </tbody>
+  </table>
+  <h3>Letztes Paket vom Auto</h3>
+  <code id="rawHex" class="bytes">Noch keine Daten. Verbinde das Auto.</code>
+</section>
+
+<section class="panel" id="manual">
+  <h2>Von Hand steuern</h2>
+  <div class="sliders">
+    <label for="thr">Gas</label><input type="range" id="thr" step="1" value="0"><output id="thrOut"></output>
+    <label for="s7">Lenkung, Byte 7</label><input type="range" id="s7" min="-127" max="127" step="1" value="0"><output id="s7Out"></output>
+    <label for="s9">Lenkung, Byte 9</label><input type="range" id="s9" min="-127" max="127" step="1" value="0"><output id="s9Out"></output>
+    <label class="chk"><input type="checkbox" id="link" checked> Byte 7 und 9 gemeinsam</label>
+    <label for="assist">Spurhilfe, Byte 10</label><div class="row"><select id="assist"></select><input id="assistHex" type="text" maxlength="4" size="4" placeholder="0x60" aria-label="Eigener Wert für die Spurhilfe, hexadezimal" hidden></div>
+    <span>Schalter, Byte 14</span>
+    <div class="row flags">
+      <label class="chk"><input type="checkbox" id="f-rail" data-flag="32" checked> Bahn <code>20</code></label>
+      <label class="chk"><input type="checkbox" id="f-free" data-flag="128"> Frei <code>80</code></label>
+      <label class="chk"><input type="checkbox" id="f-head" data-flag="2" checked> Scheinwerfer <code>02</code></label>
+      <label class="chk"><input type="checkbox" id="f-brake" data-flag="1"> Bremslicht <code>01</code></label>
+      <label class="chk"><input type="checkbox" id="f-blink" data-flag="4"> Blinken <code>04</code></label>
+    </div>
+  </div>
+  <h3>Paket ans Auto</h3>
+  <code id="preview" class="bytes"></code>
+  <p class="muted small">Anhalten, Leertaste, Trennen und ein verdecktes Fenster setzen das Gas auf 0. Rückwärts geht höchstens bis <span id="revLimit"></span>. Darunter würde das Auto mit vollem Gas vorwärts fahren.</p>
+</section>
+
+<section class="panel wide" id="logs">
+  <h2>Protokoll</h2>
+  <div class="cols">
+    <div><h3>Letzte 30 Pakete</h3><pre id="rawList" class="log" tabindex="0"></pre></div>
+    <div><h3>Wechsel der Streckenteile</h3><pre id="tileLog" class="log" tabindex="0"></pre></div>
+    <div><h3>Akku, alle 10 s</h3><pre id="battLog" class="log" tabindex="0"></pre></div>
+  </div>
+  <p id="battSum" class="muted small"></p>
+</section>
+
+<div class="wide head"><h2>Geführte Prüfungen</h2><p class="muted small">Stelle das Auto auf die Strecke. Jeder Knopf speichert einen Eintrag mit Zeit, Befehl, Streckenteil und Akku im Bericht.</p></div>
+
+<section class="panel check" id="t-assist">
+  <h3><b>1</b>Spurhilfe</h3>
+  <p>Wähle eine Stufe, das Auto fährt sofort los. Achte auf Spur, Schlingern, Haftung und Tempo.</p>
+  <label class="row">Gas <input type="number" id="assistThr" value="15" min="0" max="127"></label>
+  <div id="assistRows"></div>
+  <p class="rec" data-rec="assist"></p>
+</section>
+
+<section class="panel check" id="t-hb">
+  <h3><b>2</b>Sendepause</h3>
+  <p>Was macht das Auto, wenn keine Befehle mehr kommen? Fahre los, wähle eine Pause und tippe, sobald es steht. Danach sendet die App Gas 0.</p>
+  <div class="row"><label class="row">Gas <input type="number" id="hbThr" value="20" min="0" max="127"></label><button id="hbDrive">Losfahren</button></div>
+  <div class="row"><span>Pause</span><button data-pause="1">1 s</button><button data-pause="3">3 s</button><button data-pause="10">10 s</button><button id="hbStoppedNow">Steht jetzt</button></div>
+  <p id="hbState" class="state"></p>
+  <div class="row result"><span>Ergebnis</span><button data-hb="Auto blieb stehen">blieb stehen</button><button data-hb="Auto fuhr weiter">fuhr weiter</button><button data-hb="Auto wurde langsamer">wurde langsamer</button></div>
+  <textarea data-note="hb" rows="1" placeholder="Notiz" aria-label="Notiz zur Sendepause"></textarea>
+  <p class="rec" data-rec="hb"></p>
+</section>
+
+<section class="panel check" id="t-b79">
+  <h3><b>3</b>Lenkung, Byte 7 und 9</h3>
+  <p>Normal tragen beide Bytes denselben Wert. Hier bekommt nur eines einen Wert, das andere 0. Ein Klick fährt sofort los. Mit Schalter Frei kann das Auto die Strecke verlassen.</p>
+  <div class="row"><label class="row">Gas <input type="number" id="b79Thr" value="15" min="0" max="127"></label><button id="b79Reset">Gas und Lenkung auf 0</button></div>
+  <div id="b79Rows"></div>
+  <div class="row result"><span>Ergebnis</span><button data-b79="lenkt">lenkt</button><button data-b79="wechselt die Spur">wechselt die Spur</button><button data-b79="nichts">nichts</button></div>
+  <textarea data-note="b79" rows="1" placeholder="Notiz" aria-label="Notiz zur Lenkung"></textarea>
+  <p class="rec" data-rec="b79"></p>
+</section>
+
+<section class="panel check" id="t-tile">
+  <h3><b>4</b>Start und Ziel</h3>
+  <p>Fahre ein paar Mal langsam über Start/Ziel. Tippe, während das Auto darauf steht.</p>
+  <div class="row"><span>Jetzt</span><strong id="tileNow2">–</strong></div>
+  <div id="tilesSeen"></div>
+  <div class="row"><button id="tileMark">Steht auf Start/Ziel</button></div>
+  <textarea data-note="tile" rows="1" placeholder="Notiz" aria-label="Notiz zu Start und Ziel"></textarea>
+  <p class="rec" data-rec="tile"></p>
+</section>
+
+<section class="panel check" id="t-batt">
+  <h3><b>5</b>Akku</h3>
+  <p>Halte den Rohwert fest, wenn das Auto frisch geladen ist und wenn es mit leerem Akku stehen bleibt. Daraus ergibt sich die Anzeige in Prozent.</p>
+  <p id="battSum2" class="muted"></p>
+  <div class="row"><button id="battFull">Frisch geladen</button><button id="battEmpty">Steht, Akku leer</button></div>
+  <textarea data-note="battery" rows="1" placeholder="Notiz" aria-label="Notiz zum Akku"></textarea>
+  <p class="rec" data-rec="battery"></p>
+</section>
+
+<section class="panel check" id="report">
+  <h3>Bericht</h3>
+  <p>Alle Werte, Einträge und Notizen als Text zum Einfügen.</p>
+  <textarea data-note="general" rows="3" placeholder="Allgemeine Notiz: Auto, Strecke, Auffälliges" aria-label="Allgemeine Notiz"></textarea>
+  <div class="row"><button id="copy">Bericht kopieren</button><button id="clear" class="quiet">Alles löschen</button></div>
+  <p id="copyState" class="rec" role="status"></p>
+  <textarea id="reportText" rows="6" readonly hidden aria-label="Bericht als JSON"></textarea>
+</section>
+</main>
+<script type="module" src="js/diag.js"></script>
+</body>
+</html>
