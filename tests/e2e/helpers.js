@@ -114,12 +114,15 @@ export async function connect(page) {
   await expect.poll(() => page.evaluate(() => window.__w.length)).toBeGreaterThan(0);
   await closeGallery(page);
   await goTo(page, from);
+  if (from === 'start') await toRaceStep(page);
 }
 // The gallery opens by itself for a car the app does not know.
 export const closeGallery = (page) => page.evaluate(() => { const g = document.getElementById('gallery'); if (g.open) g.close(); });
 // Picks a model in the gallery. card: the car in the list.
 export async function pickModel(page, id, card = page.locator('#car')) { if (!await page.locator('#gallery').isVisible()) await card.click(); await page.click(`#gallery [data-car="${id}"]`); await expect(page.locator('#gallery')).toBeHidden(); }
-export async function connectDemo(page) { await goTo(page, 'start'); await page.click('#demoCar'); await expect(page.locator('#status')).toHaveText('DEMO-AUTO'); }
+export async function connectDemo(page) { await goTo(page, 'start'); await page.click('#demoCar'); await expect(page.locator('#status')).toHaveText('DEMO-AUTO'); await toRaceStep(page); }
+// „Start“: past the drivers, to the last step with the buttons that drive.
+export async function toRaceStep(page) { if (await page.locator('#startNext').isVisible()) await page.click('#startNext'); }
 
 // The one message on screen, by what it is about (js/messages.js).
 export const messageOf = (page, key) => page.locator(`#message[data-key="${key}"]`);

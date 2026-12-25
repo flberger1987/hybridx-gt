@@ -184,7 +184,7 @@ let goOn = false;                                             // it left the tra
 const goOnAction = { label: tr('Weiterfahren'), run: () => startPilot() };
 function showOff() {
   const why = offTrack.state, was = !!pilot;
-  { const p = locator?.pose(); live.event(why ? tr('neben der Strecke') : tr('wieder auf der Strecke'), { why, piece: p?.piece, s: p?.s, v: p?.v }); }
+  { const p = locator?.pose(); live.event(why ? 'neben der Strecke' : 'wieder auf der Strecke', { why, piece: p?.piece, s: p?.s, v: p?.v }); }
   if (!why) { message('off', null); if (goOn && !pilot) message('halt', { text: tr('Dein Auto steht wieder auf der Strecke.'), tone: 'ok', action: goOnAction, close: true }); goOn = false; return; }
   trace?.spoil();
   drive.spin();                                               // gentle gas and full lock, see aids.js

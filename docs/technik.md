@@ -30,7 +30,15 @@ Für alle, die mitentwickeln oder wissen wollen, wie es funktioniert. Die Anleit
 | Cockpit | `js/cockpit.js`, `js/cockpit/`, `tools/cabin.mjs` | Innenraum je Marke, Lenkrad, Display, Bild nach hinten |
 | Autoansicht | `js/showroom.js`, `js/showcase.js` | Das gewählte Auto zum Drehen unter Start und Autos |
 | Vorbereitung | `js/ready.js` | Übersetzt Grafikprogramme und lädt Bilder, ohne die Steuerung anzuhalten |
-| Rennen | `js/race.js`, `js/race-panel.js` | Aufwärmrunde, Startaufstellung, Ampel, fliegender Start, Wertung |
+| Startseite | `js/start.js` | Geführter Weg: Auto, Strecke, Fahrer, wer gegen wen |
+| Platz | `js/seat.js`, `js/rivals.js` | In welchem Auto der Fahrer am Rechner sitzt, für Bild, Anzeige, Ton und Steuerung |
+| Galerie | `js/gallery.js`, `tools/cars/gallery.mjs` | Modellwahl mit Bildern aus den 3D-Modellen |
+| Handy koppeln | `js/pair.js`, `js/phone-sheet.js`, `js/qr.js` | Code für genau ein Auto, Handyfenster in der Fahrt |
+| Anhalten | `js/safety.js`, `js/drive.js`, `js/finish.js`, `js/ticker.js` | Sanft ausrollen, Runde zu Ende fahren, weiterlaufen bei verdecktem Fenster |
+| Ideallinie | `js/linetest.js`, `js/pilot.js` | Messfahrt für die Wirkung der Lenkung |
+| Sprachen | `js/i18n.js`, `js/lang/`, `tools/texts.mjs` | Texte auf Deutsch im Code, Übersetzungen je Sprache |
+| Bilder der Anleitung | `tools/screenshots.mjs` | Fotografiert die App mit simulierten Autos |
+| Rennen | `js/race.js`, `js/race-panel.js`, `js/beep.js` | Aufwärmrunde, Startaufstellung, Ampel, fliegender Start, Wertung |
 | Controller | `js/pads.js`, `js/gamepad.js`, `js/input-devices.js` | Xbox, PlayStation, Switch und andere, je Auto einer, mit Vibration |
 | Rennlicht | `js/lights.js` | Bremslicht beim Verzögern, blitzt bei hartem Bremsen, Lichthupe, Blinken neben der Strecke und in langsamen Runden |
 | Ton | `engine-sound.js`, `js/sound/` | Berechnete Motoren, Getriebe, Reifen, andere Autos im Vorbeifahren |

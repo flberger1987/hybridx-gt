@@ -14,7 +14,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f, wh
 assert.deepEqual(addresses({ utun3: [{ family: 'IPv4', address: '10.8.0.2', internal: false }], en0: [{ family: 'IPv6', address: 'fe80::1', internal: false }, { family: 'IPv4', address: '192.168.1.5', internal: false }], lo0: [{ family: 'IPv4', address: '127.0.0.1', internal: true }], en9: [{ family: 'IPv4', address: '8.8.8.8', internal: false }] }), ['192.168.1.5', '10.8.0.2']);
 
 const server = createPhoneServer({ root: fileURLToPath(new URL('.', import.meta.url)), port: 0, bind: '127.0.0.1' }), main = createServer().on('upgrade', server.connect).listen(0, '127.0.0.1'); await wait(50);
-const base = `127.0.0.1:${main.address().port}`, seen = [], left = []; let phones;
+const base = `127.0.0.1:${main.address().port}`, seen = [], left = [], keys = []; let phones;
 // Without the page's own origin nobody gets in: another website cannot open the door.
 const raw = (port, lines) => new Promise((r) => { const s = tcp(port, '127.0.0.1', () => s.write(`${lines.join('\r\n')}\r\n\r\n`)); let got = ''; s.on('data', (d) => { got += d; }); s.on('close', () => r(got)); s.on('error', () => r(got)); });
 const hello = (path, host, origin) => [`GET ${path} HTTP/1.1`, `Host: ${host}`, 'Upgrade: websocket', 'Connection: Upgrade', 'Sec-WebSocket-Version: 13', 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==', ...(origin ? [`Origin: ${origin}`] : [])];
@@ -22,7 +22,7 @@ assert.equal(await raw(main.address().port, hello('/pad/host', base, 'http://evi
 
 // Node sends no Origin, so the clients here set one.
 const make = (url, origin) => new WebSocket(url, { headers: { origin } });
-phones = createPhones({ url: `ws://${base}/pad/host`, make: (u) => make(u, `http://${base}`), on: { change() {}, pad: (id, m) => seen.push({ id, g: m.g, s: m.s }), auto: (id) => seen.push({ id, auto: true }), stop: (id) => seen.push({ id, stop: true }), take: (id, m) => seen.push({ id, take: m.key }), mark: (id, m) => seen.push({ id, mark: m.key, on: m.on }), race: (id, m) => seen.push({ id, race: m.go }), finish: (id) => seen.push({ id, finish: true }), leave: (id) => left.push(id) } });
+phones = createPhones({ url: `ws://${base}/pad/host`, make: (u) => make(u, `http://${base}`), on: { change(id, key) { if (id !== undefined) keys.push(key); }, pad: (id, m) => seen.push({ id, g: m.g, s: m.s }), auto: (id) => seen.push({ id, auto: true }), stop: (id) => seen.push({ id, stop: true }), take: (id, m) => seen.push({ id, take: m.key }), mark: (id, m) => seen.push({ id, mark: m.key, on: m.on }), race: (id, m) => seen.push({ id, race: m.go }), finish: (id) => seen.push({ id, finish: true }), leave: (id) => left.push(id) } });
 phones.open(); let door; await until(() => phones.state === 'open', 'open'); 
 { const link = phones.links[0] ?? null; if (link) { assert.match(link, /^http:\/\/[\d.]+:\d+\/#[A-Z2-9]{6}$/); door = link; } }
 if (!door) { console.log('phones tests: no local network, the rest is skipped'); process.exit(); }
@@ -31,12 +31,12 @@ const [, port, code] = door.match(/:(\d+)\/#(.+)$/), at = `127.0.0.1:${port}`;
 for (const [path, ok] of [['/', 200], ['/js/phone.js', 200], ['/css/phone.css', 200], ['/css/theme.css', 200], ['/assets/font/SairaCondensed-SemiBold.woff2', 200], ['/assets/font/SairaCondensed-ExtraBold.woff2', 200], ['/css/app.css', 404], ['/index.html', 404], ['/js/main.js', 404], ['/live/command', 404], ['/../package.json', 404], ['/STATUS.md', 404]]) assert.equal((await fetch(`http://${at}${path}`)).status, ok, path);
 assert.equal(await raw(port, hello('/pad', at, 'http://evil.example')), '');
 
-function phone(c = code) { const got = [], ws = make(`ws://${at}/pad`, `http://${at}`); ws.onmessage = (e) => got.push(JSON.parse(e.data)); ws.onopen = () => ws.send(JSON.stringify({ type: 'join', code: c })); return { ws, got, say: (o) => ws.send(typeof o === 'string' ? o : JSON.stringify(o)) }; }
+function phone(c = code, key) { const got = [], ws = make(`ws://${at}/pad`, `http://${at}`); ws.onmessage = (e) => got.push(JSON.parse(e.data)); ws.onopen = () => ws.send(JSON.stringify({ type: 'join', code: c, key })); return { ws, got, say: (o) => ws.send(typeof o === 'string' ? o : JSON.stringify(o)) }; }
 { const bad = phone('AAAAAA'); await until(() => bad.ws.readyState === 3, 'closed'); assert.equal(bad.got[0].why, 'code'); assert.equal(phones.list.length, 0); }
 const a = phone(); await until(() => phones.list.length === 1, 'join'); assert.equal(phones.list[0].name, 'Handy 1'); const id = phones.list[0].id;
 a.say({ type: 'pad', g: 0.5, s: -7, t: 1 }); a.say({ type: 'pad', g: 'x', s: { a: 1 } }); a.say({ type: 'closed', why: 'wrong' }); a.say({ type: 'take', key: '<b>' }); a.say({ type: 'take', key: 'r17' }); a.say({ type: 'auto', id: 99 }); a.say({ type: 'mark', key: 'me', on: 1 }); a.say({ type: 'race', go: 'explode' }); a.say({ type: 'race', go: 'start' }); a.say({ type: 'finish' }); await until(() => seen.length === 7, 'pad'); assert.deepEqual(seen, [{ id, g: 0.5, s: -1 }, { id, g: 0, s: 0 }, { id, take: 'r17' }, { id, auto: true }, { id, mark: 'me', on: false }, { id, race: 'start' }, { id, finish: true }], 'numbers in range, plain keys, own id, nothing else');
 phones.send(id, { name: 'Test', v: 1 }); await until(() => a.got.length, 'state'); assert.equal(a.got[0].name, 'Test');
-const b = phone(); await until(() => phones.list.length === 2, 'second'); assert.equal(phones.list[1].name, 'Handy 2'); a.say('no json'); await until(() => phones.list.length === 1, 'thrown out'); assert.deepEqual(left, [id]); assert.equal(phones.list[0].name, 'Handy 2');
+const b = phone(code, 'r17'); await until(() => phones.list.length === 2, 'second'); assert.deepEqual(keys, [undefined, 'r17'], 'the code of a car brings its key'); assert.equal(phones.list[1].name, 'Handy 2'); a.say('no json'); await until(() => phones.list.length === 1, 'thrown out'); assert.deepEqual(left, [id]); assert.equal(phones.list[0].name, 'Handy 2');
 phones.close(); await until(() => phones.state === 'off' && b.ws.readyState === 3, 'all closed'); assert.equal(phones.list.length, 0); await assert.rejects(fetch(`http://${at}/`), 'the door is shut');
 main.close();
 

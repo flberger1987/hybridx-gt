@@ -40,7 +40,7 @@ export function createPhoneServer({ root, port, bind = '0.0.0.0', log = () => {}
         if (m.type !== 'join') return ws.close();
         if (String(m.code).toUpperCase() !== code) { ws.send({ type: 'no', why: 'code' }); ws.close(); if (++wrong >= MAX_WRONG) { host?.send({ type: 'closed', why: 'wrong' }); shut(); } return; }
         if (phones.size >= MAX_PHONES) { ws.send({ type: 'no', why: 'full' }); return ws.close(); }
-        clearTimeout(late); id = next++; phones.set(id, ws); host.send({ type: 'join', id }); return;
+        clearTimeout(late); id = next++; phones.set(id, ws); host.send({ type: 'join', id, ...(/^\w{1,24}$/.test(m.key ?? '') ? { key: m.key } : {}) }); return;
       }
       // Numbers and the key of a car only: a phone cannot send anything else to the app.
       if (m.type === 'pad') host?.send({ type: 'pad', id, g: num(m.g), s: num(m.s), t: Number.isFinite(m.t) ? m.t : 0 });

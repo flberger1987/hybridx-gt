@@ -69,15 +69,20 @@ While a car drives on **autopilot**, throttle or brake takes it over. **Finish l
 
 ## Several cars and races
 
-1. Connect each car with **Connect car**.
-2. Tick every car that takes part. Choose who drives it: you, the autopilot, a phone or a controller.
-3. Click **Start race**.
+The **Start** page leads you there step by step:
+
+1. Connect the first car and scan the track.
+2. Connect the other cars and choose who drives each one: you, the autopilot, a phone or a controller. **Phone** next to a car shows a code for exactly this car.
+3. Choose who races whom: people against people, people against the autopilot, or the autopilot against itself.
+4. Click **Start race**.
+
+![The Start page with the choice of who races whom](docs/img/way.jpg)
 
 First all cars drive a warm-up lap on their own and line up before the start/finish line. Then the lights count down. With a rolling start the race begins at the line, without a stop. At the end you see position, time and best lap.
 
 ## Driving with a phone
 
-1. Click **Connect phone** and scan the code with the phone's camera. Phone and computer must be in the same Wi-Fi.
+1. Click **Pair phone** at a car, or **Connect phone** for any car, and scan the code with the phone's camera. Phone and computer must be in the same Wi-Fi.
 2. Tap a car. If it is driving on its own, the phone counts 3, 2, 1 and then you drive.
 
 Throttle on the left, steering on the right. Up to five phones work at the same time. The app window on the computer has to stay in front, otherwise all cars stop.

@@ -88,7 +88,8 @@ export function stopTogether() { for (const u of together()) if (u.info().auto) 
 
 export const phones = createPhones({ url: `ws://${globalThis.location?.host}/pad/host`, on: {
   // One car: a new phone gets it. More: the phone asks which one.
-  change(joined) { if (joined !== undefined) { const free = units().filter((u) => u.phone === null); if (free.length === 1 && units().length === 1) assign(free[0], joined); } changed(); },
+  // One that scanned the code of a car gets this car, if nobody else has it.
+  change(joined, key) { const own = key && units().find((u) => u.key === key && u.phone === null); if (own) { assign(own, joined); handover(joined); return; } if (joined !== undefined) { const free = units().filter((u) => u.phone === null); if (free.length === 1 && units().length === 1) assign(free[0], joined); } changed(); },
   pad(id, m) { const u = drivenBy(id); if (u) { u.sent = m.t; if (!u.count) u.control(m.g, m.s); } },
   // The phone picks a car. One that another phone drives stays with it.
   take(id, m) { const u = units().find((q) => q.key === m.key); if (u && u.phone === null) { assign(u, id); handover(id); } }, handover: (id) => handover(id),

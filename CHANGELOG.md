@@ -1,5 +1,10 @@
 # Changes
 
+## 1.1.0
+
+- The Start page leads step by step to a race: car, track, cars and drivers, who races whom
+- Pair a phone right at a car: the code gives the phone exactly this car
+
 ## 1.0.0
 
 The first public version. Based on HybridX by Volker Otto.

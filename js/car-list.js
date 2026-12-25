@@ -6,14 +6,14 @@ import { cfg, settings } from './settings.js';
 import { $, session, demo } from './state.js';
 import { page, onPage, go } from './router.js';
 import { message } from './messages.js';
-import { el, icon, put, tone } from './ui.js';
+import { el, icon, put, tone, drawQr } from './ui.js';
+import { pairPhone, LOCAL } from './pair.js';
 import { own } from './track-panel.js';
 import { asks, choose, onPick } from './car-pick.js';
 import { pickCar, pictureOf, nameOf } from './gallery.js';
 import { showCar } from './showcase.js';
 import { AID_HELP } from './help.js';
 import { formatLap } from './laps.js';
-import { qr } from './qr.js';
 import * as rivals from './rivals.js';
 
 const LEVELS = { calm: tr('Ruhig'), fast: tr('Zügig'), limit: tr('Limit') }, AIDS = { sport: tr('Sport'), comfort: tr('Komfort'), kids: tr('Kinder'), off: tr('Aus') };
@@ -66,6 +66,11 @@ function askFor(all) {
   const u = all.find((q) => q.asks() && q.linked() && !asked.has(q.key)); if (!u || page() !== 'cars' || app.moving() || $('gallery').open) return;
   asked.add(u.key); choice(u);
 }
+// The own car and all others in one shape, for the page „Start“ as well.
+const shapes = new Map();
+export function everyCar() { for (const key of [...shapes.keys()]) if (!rivals.cars.some((c) => c.key === key)) shapes.delete(key); for (const c of rivals.cars) if (!shapes.has(c.key)) shapes.set(c.key, other(c)); return [me, ...shapes.values()]; }
+// Fills a list with everybody who can drive this car.
+export const driverList = (select, u) => options(select, [['me', tr('Du')], ['auto', tr('Automodus')], ...rivals.drivers().map((p) => [p.id, p.name])], u.driver());
 const cards = new Map();
 function createCard(u) {
   const id = (name) => (u.own ? { id: name } : {});
@@ -75,14 +80,14 @@ function createCard(u) {
   const mark = el('input', { type: 'checkbox' }), marker = el('label', { className: 'mark', title: tr('Startet mit den anderen markierten im Automodus') }, mark);
   const who = el('select', { ...id('driver'), title: tr('Fahrer') }), aids = el('select', { ...id('aids'), title: tr('Fahrhilfe') }), level = el('select', { ...id('pilotLevel'), title: tr('Stufe') });
   const aidsBox = el('label', {}, el('span', { textContent: tr('Fahrhilfe') }), aids), levelBox = el('label', {}, el('span', { textContent: tr('Stufe') }), level);
-  const start = el('button', { className: 'run', data: { starts: '' } }), drop = el('button', { ...id('disconnect'), className: 'quiet drop' });
+  const pair = el('button', { className: 'pair', title: tr('Handy koppeln') }, icon('phone'), el('span', { textContent: tr('Handy koppeln') })), start = el('button', { className: 'run', data: { starts: '' } }), drop = el('button', { ...id('disconnect'), className: 'quiet drop' });
   const box = el('div', { className: `car${u.own ? '' : ' rival'}`, data: { key: u.key } },
     el('div', { className: 'head' }, marker, model, state), el('p', { className: 'meta' }, u.own ? el('b', { textContent: tr('Dein Auto') }) : null, status, power, el('span', { className: 'spacer' }), drop), ask,
-    el('div', { className: 'set' }, el('label', {}, el('span', { textContent: tr('Fahrer') }), who), aidsBox, levelBox, el('span', { className: 'spacer' }), start));
+    el('div', { className: 'set' }, el('label', {}, el('span', { textContent: tr('Fahrer') }), who), aidsBox, levelBox, pair, el('span', { className: 'spacer' }), start));
   box.style.setProperty('--c', u.colour);
   model.onclick = right.onclick = () => choice(u); mark.onchange = () => rivals.mark(u.key, mark.checked);
   who.onchange = () => { u.setDriver(who.value); sync(); }; aids.onchange = () => u.setAids(aids.value); level.onchange = () => u.setLevel(level.value);
-  start.onclick = () => { u.running() ? u.finish() : u.start(); sync(); }; drop.onclick = () => u.drop();
+  pair.onclick = () => pairPhone(u.key, u.model()); start.onclick = () => { u.running() ? u.finish() : u.start(); sync(); }; drop.onclick = () => u.drop();
   box.addEventListener('pointerdown', () => pick(u.key)); box.addEventListener('focusin', () => pick(u.key));
   return { u, box, update() {
     const auto = u.driver() === 'auto', on = u.linked(), [text, kind] = u.status(), charge = u.battery();
@@ -91,14 +96,14 @@ function createCard(u) {
     state.hidden = !text; put(state, text); tone(state, kind); box.classList.toggle('off', !on);
     power.hidden = !on || charge === null; put(batt, `${charge ?? '–'} %`); if (u.own) { put(status, link); status.classList.toggle('reconnecting', session.state === 'reconnecting'); }
     ask.hidden = !u.asks();
-    options(who, [['me', tr('Du')], ['auto', tr('Automodus')], ...rivals.drivers().map((p) => [p.id, p.name])], u.driver());
+    driverList(who, u); pair.hidden = !LOCAL || !on || rivals.phones.list.some((p) => p.id === u.driver());
     options(aids, Object.entries(AIDS), u.aids()); options(level, Object.entries(LEVELS), u.level()); aidsBox.hidden = auto; levelBox.hidden = !auto;
     start.hidden = !on || !auto; put(start, !u.running() ? tr('Starten') : u.ending() ? tr('Sofort anhalten') : tr('Runde beenden')); drop.hidden = !on; put(drop, u.dropText());
   } };
 }
 // The own car always has its card, so its model and its driving aid can be set before it is connected.
 export function sync() {
-  const all = [me, ...rivals.cars.map(other)];
+  const all = everyCar();
   for (const [key, c] of cards) if (!all.some((u) => u.key === key)) { c.box.remove(); cards.delete(key); if (picked === key) pick('me'); }
   for (const u of all) if (!cards.has(u.key)) { cards.set(u.key, createCard(u)); $('carList').append(cards.get(u.key).box); if (!u.own) pick(u.key); }
   update(); showPhones(); askFor(all);
@@ -141,7 +146,7 @@ const PHONE_TROUBLE = { server: tr('Der Server läuft nicht oder ist zu alt. Sta
 function showPhones() {
   const { phones, drivenBy } = rivals, links = phones.links, open = phones.state === 'open', key = links[0] ?? '';
   $('phoneDoor').hidden = !key; put($('phoneOpen').lastElementChild, open ? tr('Zugang schließen') : tr('Handy verbinden')); $('phoneOpen').disabled = phones.state === 'opening';
-  if ($('phoneQr').dataset.key !== key) { $('phoneQr').dataset.key = key; if (key) { const rows = qr(key), n = rows.length + 8; $('phoneQr').setAttribute('viewBox', `0 0 ${n} ${n}`); $('phoneQr').innerHTML = `<rect width="${n}" height="${n}" fill="#fff"/><path fill="#000" d="${rows.flatMap((r, y) => r.map((v, x) => (v ? `M${x + 4} ${y + 4}h1v1h-1z` : ''))).join('')}"/>`; } }
+  drawQr($('phoneQr'), key);
   put($('phoneLink'), key); put($('phoneMore'), links.length > 1 ? tr('Geht das nicht: {0}', links.slice(1).join(tr(' oder '))) : '');
   const named = phones.list.map((p) => `${p.name}: ${drivenBy(p.id)?.name ?? tr('wählt ein Auto')}`);
   put($('phoneText'), open ? (links.length ? named.join(' · ') || tr('Scanne den Code mit der Kamera des Handys. Handy und Rechner müssen im selben WLAN sein.') : tr('Dieser Rechner ist in keinem WLAN.')) : phones.state === 'opening' ? tr('Öffne den Zugang …') : PHONE_TROUBLE[phones.why] ?? tr('Ein Handy im selben WLAN fährt eines der Autos. Es wählt selbst, welches.'));
@@ -152,7 +157,7 @@ export function initCarList(a) {
   app = a; $('aidHelp').textContent = tr('Fahrhilfe: {0}', AID_HELP);
   $('connect').onclick = connect; $('raceAll').onclick = startAll; $('stagePrev').onclick = () => browse(-1); $('stageNext').onclick = () => browse(1);
   $('phoneOpen').onclick = () => (rivals.phones.state === 'open' ? rivals.phones.close() : rivals.phones.open());
-  if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) $('phones').hidden = true;         // needs the server on this computer
+  if (!LOCAL) $('phones').hidden = true;         // needs the server on this computer
   session.on('state', ({ state, name, attempt }) => {
     link = state === 'connecting' ? (name ? tr('verbinde mit {0} …', name) : tr('wähle dein Auto im Fenster des Browsers')) : state === 'connected' ? name : state === 'reconnecting' ? tr('verbinde neu… (Versuch {0})', attempt) : tr('nicht verbunden');
     if (state !== 'connected') battery = null; sync();

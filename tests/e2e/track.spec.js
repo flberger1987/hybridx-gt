@@ -21,7 +21,7 @@ test.describe('demo car', () => {
     await shot(p, '1-scan');
     expect((await saved(p)).trackCodes ?? null, 'the demo track is not saved').toBe(null);
 
-    await goTo(p, 'start'); await expect(p.locator('#steps .now h2')).toHaveText('Fahren'); await p.click('#startDrive');
+    await goTo(p, 'start'); await expect(p.locator('#steps .now h2')).toHaveText('Autos und Fahrer'); await p.click('#startNext'); await expect(p.locator('#steps .now h2')).toHaveText('Rennen'); await expect(p.locator('#modes')).toBeHidden(); await p.click('#startDrive');
     await expect(p.locator('#world')).toBeVisible();
     await expect(p.locator('#worldLoad')).toBeHidden({ timeout: 30_000 });
     await shot(p, '2-start');

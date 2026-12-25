@@ -1,6 +1,6 @@
 {
   "name": "hybridx-gt",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Drive Carrera HYBRID cars from a web page over Web Bluetooth",
   "license": "MIT",
   "type": "module",

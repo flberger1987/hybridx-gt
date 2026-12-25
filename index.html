@@ -71,11 +71,21 @@
             <div class="btns"><button id="startScan" class="primary" data-starts>Strecke scannen</button><button class="quiet" data-go="drive">Ohne Strecke fahren</button></div>
           </div>
         </li>
-        <li data-step="drive">
-          <h2>Fahren</h2><p class="is"></p>
+        <li data-step="drivers">
+          <h2>Autos und Fahrer</h2><p class="is" id="startDrivers"></p><button class="more quiet" id="startBack">Ändern</button>
           <div class="do">
-            <p>Du fährst selbst, oder das Auto fährt im Automodus. Umschalten geht jederzeit, mit Gas oder Bremse übernimmst du.</p>
-            <div class="btns"><button id="startDrive" class="primary">Fahren</button><button id="startAuto" data-starts>Automodus starten</button></div>
+            <p>Verbinde alle Autos, die mitfahren, und wähle, wer sie fährt. Ein Handy koppelst du direkt am Auto. Einen Controller verbindest du mit dem Rechner und drückst eine Taste.</p>
+            <div id="startCars"></div>
+            <div class="btns"><button id="startNext" class="primary">Weiter</button><button id="startMore">Weiteres Auto verbinden</button></div>
+          </div>
+        </li>
+        <li data-step="race">
+          <h2>Rennen</h2><p class="is"></p>
+          <div class="do">
+            <div id="modes" role="group" aria-label="Wer gegen wen"></div>
+            <p id="modeText"></p>
+            <div class="wizset"><label><span>Startart</span><select id="wizStart"></select></label><label><span>Länge</span><select id="wizLaps"></select></label></div>
+            <div class="btns"><button id="startRace" class="primary" data-starts>Rennen starten</button><button id="startDrive">Frei fahren</button><span id="startSolo"><button id="startAuto" data-starts>Automodus starten</button></span></div>
           </div>
         </li>
       </ol>
@@ -240,6 +250,10 @@
   <div id="rotate">Halte das Handy quer.<br>Linker Daumen: Gas. Rechter Daumen: Lenkung.</div>
 </section>
 
+<dialog id="pair" aria-labelledby="pairTitle">
+  <header><img id="pairPhoto" alt="" width="96" height="51"><h2 id="pairTitle"></h2><button id="pairClose" class="iconbtn quiet" aria-label="Schließen"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+  <svg id="pairQr" role="img" aria-label="QR-Code für das Handy" hidden></svg><p id="pairText"></p><b id="pairLink"></b>
+</dialog>
 <dialog id="gallery" aria-labelledby="galleryTitle">
   <header><div><h2 id="galleryTitle"></h2><p id="galleryDevice" class="muted small"></p></div><button id="galleryClose" class="iconbtn quiet" aria-label="Schließen"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></header>
   <div class="body"><figure class="stage"><figcaption><span><b id="galleryName"></b><small id="galleryModel"></small></span></figcaption></figure><div id="galleryList"></div></div>

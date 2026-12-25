@@ -6,9 +6,9 @@ import { onTap } from './tap.js';
 import { onPage } from './router.js';
 import { message } from './messages.js';
 import * as rivals from './rivals.js';
+import { LOCAL } from './pair.js';
 
 let open = false, known = 0;
-const LOCAL = ['localhost', '127.0.0.1', '[::1]'];
 
 function show(on) {
   if (on === open) return; open = on; $('phoneSheet').hidden = !on; $('phoneBtn').setAttribute('aria-expanded', String(on));
@@ -19,7 +19,7 @@ function show(on) {
 const home = () => { const place = document.querySelector('.cars .beside'); if ($('phones').parentElement !== place) place.append($('phones')); };
 
 export function initPhoneSheet() {
-  $('phoneBtn').hidden = !LOCAL.includes(location.hostname);                   // needs the server on this computer
+  $('phoneBtn').hidden = !LOCAL;                   // needs the server on this computer
   onTap($('phoneBtn'), () => show(!open)); onTap($('phoneClose'), () => show(false));
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && open) show(false); });
   onPage(() => show(false));

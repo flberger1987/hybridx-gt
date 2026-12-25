@@ -18,19 +18,19 @@ import { beep } from './beep.js';
 import * as rivals from './rivals.js';
 
 const GO_MS = 1300;                    // „Los!“ stays this long
-let race = null, goAt = -1e9, told = '';
+let race = null, last = {}, goAt = -1e9, told = '';
 // null, or: warmup | form | grid | lights | race | home | done
 export const phase = () => race?.phase ?? null;
 const time = (s) => (s === null || s === undefined ? '–' : formatLap(s * 1000)), runOf = (key) => race?.runs.find((r) => r.key === key) ?? null;
 // Somebody drives it: a phone, a controller, or the driver at this computer.
 const byHand = (u) => u.phone !== null || (u.key === seat.unit.key && !seat.armed && !seat.auto);
 
-export function startRace() {
+export function startRace({ allAuto = false } = {}) {
   if (!own.track) return own.start();                                                      // says what is missing
   const list = rivals.together(); if (!list.length) return message('result', { text: tr('Verbinde zuerst ein Auto und setze den Haken.'), tone: 'warn', ms: 4000 });
-  if (race) stopRace(); $('raceResult').hidden = true; go('drive');
+  last = { allAuto }; if (race) stopRace(); $('raceResult').hidden = true; go('drive');
   whenReady(() => {
-    const cars = list.map((u) => ({ key: u.key, name: u.name, human: byHand(u), place: u.place, driving: () => u.info().auto, start: (straight) => u.begin(straight), pace: u.pace, shut: u.shut, park: u.park, seize: u.seize, halt: u.stop }));
+    const cars = list.map((u) => ({ key: u.key, name: u.name, human: !allAuto && byHand(u), place: u.place, driving: () => u.info().auto, start: (straight) => u.begin(straight), pace: u.pace, shut: u.shut, park: u.park, seize: u.seize, halt: u.stop }));
     for (const k of ['halt', 'rival', 'result']) message(k, null);
     race = createRace({ track: own.track, cars, laps: cfg.raceLaps, flying: cfg.raceStart === 'flying', onEvent: happened });
     rivals.setHeat({ info, order: () => race?.order.map((r) => r.key) ?? [] }); say();
@@ -85,8 +85,11 @@ function showResult() {
   $('resultRows').replaceChildren(...rows); $('raceResult').hidden = false;
 }
 
+// Fills two lists with the kinds of start and the lengths, and keeps them like the settings.
+export function raceChoices(start, laps) {
+  const pick = (s, key, list, parse) => { s.replaceChildren(...list.map(([v, text]) => new Option(text, v))); const show = () => { s.value = String(cfg[key]); }; show(); settings.subscribe(show); s.onchange = () => settings.set(key, parse(s.value)); };
+  pick(start, 'raceStart', [['grid', tr('Stehend, mit Ampel')], ['flying', tr('Fliegend')]], String); pick(laps, 'raceLaps', [3, 5, 10, 20, 50].map((n) => [n, tr('{0} Runden', n)]), Number);
+}
 export function initRacePanel() {
-  const pick = (id, key, list, parse) => { const s = $(id); s.replaceChildren(...list.map(([v, text]) => new Option(text, v))); s.value = String(cfg[key]); s.onchange = () => settings.set(key, parse(s.value)); };
-  pick('raceStart', 'raceStart', [['grid', tr('Stehend, mit Ampel')], ['flying', tr('Fliegend')]], String); pick('raceLaps', 'raceLaps', [3, 5, 10, 20, 50].map((n) => [n, tr('{0} Runden', n)]), Number);
-  $('racing').onclick = startRace; onTap($('raceDrive'), startRace); onTap($('raceAgain'), startRace); onTap($('resultClose'), () => { $('raceResult').hidden = true; });
+  raceChoices($('raceStart'), $('raceLaps')); $('racing').onclick = () => startRace(); onTap($('raceDrive'), () => startRace()); onTap($('raceAgain'), () => startRace(last)); onTap($('resultClose'), () => { $('raceResult').hidden = true; });
 }

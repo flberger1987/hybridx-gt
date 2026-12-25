@@ -32,7 +32,7 @@ Zwei Welten: die **Box** (vorbereiten, auswerten) und die **Fahrt** (Vollbild).
 
 **Box**, links eine Leiste mit fünf Bereichen:
 
-1. **Start**: der Weg zur Fahrt in drei Schritten: Auto verbinden, Strecke scannen, fahren. Erledigte Schritte sind klein und zeigen ihren Zustand, der nächste ist groß mit der Hauptaktion. Ist alles bereit, ist „Fahren“ die Hauptaktion. Nebenbei: „Ohne Auto ausprobieren“.
+1. **Start**: der Weg zum Rennen in vier Schritten: Auto verbinden, Strecke scannen, Autos und Fahrer, Rennen (Mensch gegen Mensch, Mensch gegen Automodus, Automodus gegen Automodus). Erledigte Schritte sind klein und zeigen ihren Zustand, der nächste ist groß mit der Hauptaktion. Ist alles bereit, ist „Fahren“ die Hauptaktion. Nebenbei: „Ohne Auto ausprobieren“.
 2. **Autos**: alle Autos in einer Liste, das eigene zuerst. Je Auto Haken, Bild und Modell (öffnet die Galerie), Fahrer, Stufe oder Fahrhilfe, Akku, Zustand, Trennen. **Ein** Knopf „Auto verbinden“: Das erste ist dein Auto, jedes weitere kommt dazu. Daneben das gewählte Auto in 3D. Hier auch „Handy verbinden“ und der gemeinsame Start der Autos mit Haken.
 3. **Strecke**: große Karte, Teile, Länge, Zustand der Kalibrierung. Scannen, Kalibrieren, Löschen mit Rückfrage.
 4. **Analyse**: die farbige Strecke mit Messwerten, daneben umschaltbar **Werte** und **Abstimmung**.

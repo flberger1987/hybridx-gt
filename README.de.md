@@ -69,15 +69,20 @@ Fährt ein Auto im **Automodus**, übernimmst du es mit Gas oder Bremse. **Runde
 
 ## Mehrere Autos und Rennen
 
-1. Verbinde jedes Auto mit **Auto verbinden**.
-2. Setze bei jedem Auto, das mitfährt, den Haken. Wähle den Fahrer: du, der Automodus, ein Handy oder ein Controller.
-3. Klicke auf **Rennen starten**.
+Die Seite **Start** führt dich Schritt für Schritt hin:
+
+1. Verbinde das erste Auto und scanne die Strecke.
+2. Verbinde die weiteren Autos und wähle, wer sie fährt: du, der Automodus, ein Handy oder ein Controller. **Handy** neben einem Auto zeigt einen Code für genau dieses Auto.
+3. Wähle, wer gegen wen fährt: Mensch gegen Mensch, Mensch gegen Automodus oder Automodus gegen Automodus.
+4. Klicke auf **Rennen starten**.
+
+![Die Startseite mit der Wahl, wer gegen wen fährt](docs/img/way.jpg)
 
 Alle Autos fahren zuerst selbst eine Aufwärmrunde und stellen sich vor Start/Ziel auf. Dann zählt die Ampel herunter. Beim fliegenden Start geht es ohne Halt an der Linie los. Am Ende siehst du Platz, Zeit und beste Runde.
 
 ## Mit dem Handy fahren
 
-1. Klicke auf **Handy verbinden** und scanne den Code mit der Kamera des Handys. Handy und Rechner müssen im selben WLAN sein.
+1. Klicke bei einem Auto auf **Handy koppeln**, oder auf **Handy verbinden** für ein beliebiges Auto, und scanne den Code mit der Kamera des Handys. Handy und Rechner müssen im selben WLAN sein.
 2. Tippe auf ein Auto. Fährt es gerade selbst, zählt das Handy 3, 2, 1, dann fährst du.
 
 Links gibst du Gas, rechts lenkst du. Bis zu fünf Handys gehen gleichzeitig. Das App-Fenster am Rechner muss im Vordergrund bleiben, sonst halten alle Autos an.

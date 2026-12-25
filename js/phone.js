@@ -11,12 +11,14 @@ const lapTime = (s) => (!s ? '–' : s < 60 ? de(s, 2) : `${Math.floor(s / 60)}:
 const text = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 // Saira has no figures of equal width: every figure gets a cell, so the number does not jump.
 const figures = (el, t) => { if (el.textContent !== t) el.replaceChildren(...[...t].map((c) => (/\d/.test(c) ? Object.assign(document.createElement('i'), { textContent: c }) : c))); };
-const readCode = () => { code = decodeURIComponent(location.hash.slice(1)).trim(); };
+// #CODE, or #CODE-key with the key of the car this phone shall drive (pair.js).
+let wanted = null;
+const readCode = () => { [code, wanted = null] = decodeURIComponent(location.hash.slice(1)).trim().split('-'); };
 
 function connect() {
   if (refused || !code || document.hidden || ws) return;
   const mine = ws = new WebSocket(`ws://${location.host}/pad`);
-  mine.onopen = () => { openAt = performance.now(); mine.send(JSON.stringify({ type: 'join', code })); };
+  mine.onopen = () => { openAt = performance.now(); mine.send(JSON.stringify({ type: 'join', code, ...(wanted ? { key: wanted } : {}) })); };
   mine.onmessage = (e) => { const m = JSON.parse(e.data); if (m.type === 'no') refused = m.why === 'full' ? 'full' : 'code'; else if (m.type === 'car') { heard = performance.now(); tries = 0; car = last = m; } show(); };
   mine.onclose = () => { if (ws !== mine) return; ws = car = null; tries++; show(); setTimeout(connect, AGAIN_MS); };
 }
