@@ -26,6 +26,7 @@ import { whenReady, callOff, cars, nextCamera, ear as drivenEar } from './drive-
 import { seat, initSeat } from './seat.js';
 import { initPhoneSheet } from './phone-sheet.js';
 import { initPair } from './pair.js';
+import { initOneTab } from './one-tab.js';
 import { initTilt, enableTilt, disableTilt } from './tilt.js';
 import { press, put } from './ui.js';
 import { carById } from './garage.js';
@@ -188,6 +189,7 @@ settings.subscribe(applyCfg);   // every settings.set re-applies, and saves
 coarse.addEventListener('change', applyCfg);
 applyCfg();
 initRouter();
+initOneTab({ release() { safety.on('user'); for (const c of [...rivals.cars]) rivals.remove(c); session.disconnect(); } });
 
 startGauge(dash);
 setInterval(loop, LOOP_MS);

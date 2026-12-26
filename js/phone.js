@@ -65,7 +65,7 @@ function drawCount() {
 }
 const HEAT = { warmup: [tr('Aufwärmrunde'), tr('Das Auto fährt selbst zum Start.')], form: [tr('Fliegender Start'), tr('Halte das Gas bereit. An Start/Ziel fährst du.')], grid: [tr('Startaufstellung'), tr('Halte das Gas bereit.')], lights: [tr('Am Start'), tr('Halte das Gas bereit.')], home: [tr('Im Ziel'), tr('Das Auto fährt selbst zurück zum Start.')] };
 
-const OFF_HELP = { 'hängt fest': tr('Schau nach, was im Weg ist.') };
+const OFF_HELP = { 'hängt fest': tr('Schau nach, was im Weg ist.'), 'Akku leer': tr('Lade das Auto auf.') };
 function drawCar() {
   const now = performance.now(), { off, auto } = car;
   // The app says that the car stands, not why: a drive that ends without the thumbs was stopped.

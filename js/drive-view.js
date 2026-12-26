@@ -2,6 +2,7 @@
 // the small map, the order of the cars and the display. It draws only while the page is open.
 import { tr } from './i18n.js';
 import { buildTrack } from './track.js';
+import { createGlide } from './glide.js';
 import { layTrack, layCars } from './track-map.js';
 import { settings, cfg } from './settings.js';
 import { $, session } from './state.js';
@@ -18,19 +19,19 @@ export const CAMERAS = { cockpit: tr('Cockpit'), chase: tr('Verfolger'), front: 
 const VIEWS = ['cockpit', 'chase', 'front', 'tv'];
 let own = null, app = null, world = null, loading = null, broken = false, on3d = false, open = false, lastFrame = 0, linedAt = 0, listedAt = 0, side = 0, loop = 0;      // side: where the car is shown across the road while the driven line is shown
 
-export function setTrack(track) { world?.setTrack(track ?? buildTrack([1, 2])); layTrack($('miniMap'), track); if (open) look(); }
+export function setTrack(track) { glides.clear(); world?.setTrack(track ?? buildTrack([1, 2])); layTrack($('miniMap'), track); if (open) look(); }
 
 // Where the viewer stands, for the sound.
 export const ear = () => (on3d && world ? world.ear : null);
 
-// The driven line in colours (page „Analyse“), else what the Automodus plans.
-export function drawLine() { world?.setLine(telemap.line3d(seat.trace) ?? seat.plan); }
+// The driven line in colours (page „Analyse“), else the road stays free.
+export function drawLine() { world?.setLine(telemap.line3d(seat.trace)); }
 
 // What the display in the car shows.
 function dashState(f) {
   const { real } = seat, text = (id) => $(id).textContent;
   return { speed: text('speedText'), unit: text('unitText'), gear: real ? text('gearText') : f.out < -0.02 ? 'R' : f.out > 0.02 ? 'D' : 'N',
-           rpm: real ? Math.min(1, f.rpm) : Math.abs(f.out), hot: real && f.limiter, lap: text('lapNow'), last: text('lapLast'), best: text('lapBest'), engineOn: f.engineOn, out: Math.max(0, f.out), brake: Math.max(0, -f.pedal) };
+           rpm: real ? Math.min(1, f.rpm) : Math.min(1, Math.abs(f.out)), hot: real && f.limiter, lap: text('lapNow'), last: text('lapLast'), best: text('lapBest'), engineOn: f.engineOn, out: Math.max(0, f.out), brake: Math.max(0, -f.pedal) };
 }
 
 // The display for the cameras outside the car, and gas and brake next to the instruments.
@@ -39,7 +40,7 @@ function drawHud(d, f) {
   const n = Math.round((d.engineOn ? d.rpm : 0) * revs.length) * (d.hot ? -1 : 1);
   if (n !== lit) { lit = n; revs.forEach((e, i) => { e.className = i < Math.abs(n) ? (d.hot || i >= 15 ? 'hot' : i >= 11 ? 'warm' : 'on') : ''; }); }
   put($('hudGear'), d.gear); figures($('hudSpeed'), String(d.speed)); put($('hudUnit'), d.unit);
-  $('hudGas').style.width = `${Math.max(0, f.out) * 100}%`; $('hudBrake').style.width = `${Math.max(0, -f.pedal) * 100}%`;
+  $('hudGas').style.width = `${Math.max(0, Math.min(1, f.out)) * 100}%`; $('hudBrake').style.width = `${Math.max(0, -f.pedal) * 100}%`;
 }
 // The cars: mark them to start together, click one to sit in it. The rows stay where they are and stay the same elements, so a
 // click never hits another car.
@@ -69,16 +70,23 @@ function draw(now) {
   message('place', track && pose && !pose.known && !seat.auto && seat.linked ? { text: tr('Position unbekannt. Fahre über Start/Ziel.'), tone: 'info', on: 'drive' } : null);
   if (now - listedAt > 250) { listedAt = now; drawOrder(); }
   if (!track) return;
-  const all = cars(); layCars($('miniMap'), track, all.map((c) => ({ ...c, own: c.key === seat.key })));
+  const all = smooth(cars(), track, dt); layCars($('miniMap'), track, all.map((c) => ({ ...c, own: c.key === seat.key })));
   if (!world && !loading && wanted() && !app.moving()) look();            // they stand now
   if (!on3d || !world) return;
   if (cfg.heat3d && now - linedAt > 400) { linedAt = now; drawLine(); }
   world.setRivals(all.filter((c) => c.key !== seat.key));
-  side += ((cfg.heat3d ? seat.trace.offset : pose.lateral) - side) * (cfg.heat3d ? Math.min(1, dt * 6) : 1);
-  world.render({ ...pose, lateral: side }, { steer: frame.sentSteer, out: frame.out, v: pose.v, braking: frame.lamps.brake, lights: shines(frame.lamps), dash }, dt);
+  const me = all.find((c) => c.key === seat.key) ?? pose;
+  side += ((cfg.heat3d ? seat.trace.offset : me.lateral) - side) * (cfg.heat3d ? Math.min(1, dt * 6) : 1);
+  world.render({ ...pose, s: me.s, lateral: side }, { steer: frame.sentSteer, out: frame.out, v: me.v, braking: frame.lamps.brake, lights: shines(frame.lamps), dash }, dt);
   if (drawn) ready(); drawn = true;                                        // from the second picture on it runs smoothly
 }
 
+// Each car as it is drawn: the screen is quicker than the places are worked out (glide.js).
+const glides = new Map();
+function smooth(list, track, dt) {
+  for (const key of glides.keys()) if (!list.some((c) => c.key === key)) glides.delete(key);
+  return list.map((c) => { if (!glides.has(c.key)) glides.set(c.key, createGlide(track.length)); return { ...c, ...glides.get(c.key).step(c, dt) }; });
+}
 // Every car on the track, the own one too when the driver sits in another.
 export function cars() {
   const p = own.pose(), f = own.frame; if (!p) return [];

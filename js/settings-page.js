@@ -29,7 +29,7 @@ const GROUPS = [
     { key: 'track', name: tr('Bahn lesen'), flag: true },
     { key: 'assist', name: tr('Spurhilfe'), options: ASSIST_LEVELS.map((a) => [a.value, tr(a.label)]), parse: Number },
   ]],
-  [tr('Bedienung'), tr('Tasten: Pfeile oder WASD fahren, Leertaste hält alle an, C Kamera, P Automodus, M Werte, T Abstimmung. Controller (Xbox, PlayStation, Switch): Stick lenkt, RT gibt Gas, LT bremst, RB und LB schalten, Y oder Dreieck wechselt die Kamera, Steuerkreuz links und rechts das Auto, Menü startet den Automodus, Ansicht hält alle an. Jeder weitere Controller fährt ein eigenes Auto.'), [
+  [tr('Bedienung'), tr('Tasten: Pfeile oder WASD fahren, Leertaste hält alle an, C Kamera, P Automodus, M Werte, R Runde, T Abstimmung. Controller (Xbox, PlayStation, Switch): Stick lenkt, RT gibt Gas, LT bremst, RB und LB schalten, Y oder Dreieck wechselt die Kamera, Steuerkreuz links und rechts das Auto, Menü startet den Automodus, Ansicht hält alle an. Jeder weitere Controller fährt ein eigenes Auto.'), [
     { key: 'controls', id: 'controlsSel', name: tr('Lenken'), options: { sliders: tr('Schieberegler'), wheel: tr('Lenkrad und Pedale'), tilt: tr('Neigen und Pedale') }, stops: true, after: () => { if (profile(cfg).tilt) enableTilt(); } },
     { key: 'pads', name: tr('Regler auf dem Bildschirm'), options: { auto: tr('Automatisch'), on: tr('Immer') } },
     { key: 'tiltDeg', name: tr('Neigung'), options: { 15: '15°', 25: '25°', 35: '35°', 45: '45°' }, parse: Number, when: 'tilt-only' },

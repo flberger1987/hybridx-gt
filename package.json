@@ -1,13 +1,13 @@
 {
   "name": "hybridx-gt",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Drive Carrera HYBRID cars from a web page over Web Bluetooth",
   "license": "MIT",
   "type": "module",
   "private": true,
   "scripts": {
     "start": "node tests/serve.mjs 8000 --live",
-    "test": "node test.mjs && node sim.test.mjs && node laps.test.mjs && node drive.test.mjs && node gearbox.test.mjs && node session.test.mjs && node settings.test.mjs && node diag-log.test.mjs && node tilt-model.test.mjs && node steer-model.test.mjs && node gamepad.test.mjs && node dashboard.test.mjs && node aids.test.mjs && node track.test.mjs && node garage.test.mjs && node pilot.test.mjs && node live.test.mjs && node rivals.test.mjs && node tuning.test.mjs && node braketest.test.mjs && node linetest.test.mjs && node trace.test.mjs && node phones.test.mjs && node finish.test.mjs && node race.test.mjs && node lights.test.mjs && node i18n.test.mjs && node cockpit.test.mjs && node sound.test.mjs",
+    "test": "node test.mjs && node sim.test.mjs && node laps.test.mjs && node drive.test.mjs && node gearbox.test.mjs && node session.test.mjs && node settings.test.mjs && node diag-log.test.mjs && node tilt-model.test.mjs && node steer-model.test.mjs && node gamepad.test.mjs && node dashboard.test.mjs && node aids.test.mjs && node track.test.mjs && node garage.test.mjs && node pilot.test.mjs && node live.test.mjs && node rivals.test.mjs && node tuning.test.mjs && node braketest.test.mjs && node linetest.test.mjs && node trace.test.mjs && node twin.test.mjs && node glide.test.mjs && node phones.test.mjs && node finish.test.mjs && node race.test.mjs && node lights.test.mjs && node i18n.test.mjs && node cockpit.test.mjs && node sound.test.mjs",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

@@ -16,7 +16,7 @@ function roadMaterial(noise) {
       vec2 P = vLane.xy; float edge = ${ROAD.toFixed(2)} - abs(P.x);
       float g1 = texture2D(map, vMapUv).g / 0.0137, g2 = texture2D(map, vMapUv.yx * 0.37 + 0.3).g / 0.0137;
       vec4 broad = texture2D(noise, vec2(P.x * 0.019, P.y * 0.0061)), mid = texture2D(noise, P * vec2(0.11, 0.043)), fine = texture2D(noise, P * 0.83);
-      vec3 c = vec3(0.0925, 0.093, 0.089) * mix(1.0, mix(g1, g2, 0.35), 0.72) * (0.74 + broad.r * 0.34 + mid.g * 0.18);
+      float stone = mix(g1, g2, 0.35); vec3 c = vec3(0.079, 0.082, 0.085) * mix(1.0, stone, 0.95) * (0.74 + broad.r * 0.34 + mid.g * 0.18);
       // The paver laid it in strips, each day a new length: slightly different grey, sealed joints.
       float strip = floor((P.x + 2.1) / 4.2 + 0.5), len = floor(P.y / 41.0); c *= 0.965 + 0.07 * fract(sin(strip * 17.3 + len * 5.1) * 43.7);
       float wob = (mid.r - 0.5) * 0.07, aw = fwidth(P.x) + 0.008, as = fwidth(P.y) + 0.008;
@@ -28,13 +28,14 @@ function roadMaterial(noise) {
       rubber = clamp((band * (0.42 + 0.34 * load) + tracks * (0.34 + 0.4 * load) * (0.5 + thin)) * (0.55 + streak * 0.85), 0.0, 0.92);
       c = mix(c, vec3(0.03, 0.0308, 0.0335), rubber);
       // Off the line it is dusty, and crumbs of rubber collect outside the line in the curves.
-      float dust = smoothstep(3.6, 0.0, edge) * (0.3 + 0.7 * mid.r) * (1.0 - band); c = mix(c, vec3(0.15, 0.135, 0.112), dust * 0.3);
+      float dust = smoothstep(3.6, 0.0, edge) * (0.3 + 0.7 * mid.r) * (1.0 - band); c = mix(c, vec3(0.13, 0.122, 0.108), dust * 0.25);
       float marble = smoothstep(2.3, 3.2, abs(off)) * smoothstep(5.6, 4.0, abs(off)) * load * smoothstep(0.45, 0.8, texture2D(noise, P * vec2(0.6, 0.17)).g); c *= 1.0 - 0.6 * marble * smoothstep(0.72, 0.9, texture2D(noise, P * 0.71).a);
-      c *= 1.0 - 0.62 * clamp(joint + crack * 0.8, 0.0, 1.0);
+      c *= 1.0 - 0.4 * clamp(joint * smoothstep(0.35, 0.7, mid.g) + crack * 0.9, 0.0, 1.0);
       // The white edge line, driven over and patched.
       paintW = smoothstep(aw, 0.0, abs(edge - 0.27) - 0.075) * (0.84 - 0.5 * smoothstep(0.45, 0.85, fine.g) - 0.25 * smoothstep(0.5, 0.9, mid.g)); c = mix(c, vec3(0.56, 0.55, 0.52) * (0.85 + 0.2 * g1), clamp(paintW, 0.0, 1.0));
       diffuseColor.rgb = c;`],
-    ['#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(0.95 - broad.r * 0.06, 0.72, rubber) - joint * 0.25 - paintW * 0.2, 0.35, 1.0);'],
+    ['#include <roughnessmap_fragment>', // Polished stones and rubber shine when the light comes in low.
+      'float roughnessFactor = clamp(mix(0.84 - broad.r * 0.12 - (stone - 1.0) * 0.1, 0.56, rubber) - joint * 0.15 - paintW * 0.2, 0.35, 1.0);'],
     ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, rubber * 0.5));'],
   ] });
 }
@@ -106,16 +107,16 @@ function groundMaterial(noise) {
         vec4 n1 = texture2D(noise, P * 0.0093), n2 = texture2D(noise, P * 0.047), n3 = texture2D(noise, P * 0.31);
         float rough = (n2.g - 0.5) + (n3.g - 0.5) * 0.7;
         // Lawn: two scales of the photo, mown in lanes that follow the track, drier and thinner in places.
-        vec3 grass = mix(texture2D(map, P * 0.36).rgb, texture2D(map, P.yx * 0.113 + 0.4).rgb, 0.42) * vec3(1.42, 1.62, 1.1);
+        vec3 grass = mix(texture2D(map, P * 0.36).rgb, texture2D(map, P.yx * 0.113 + 0.4).rgb, 0.42) * vec3(0.92, 1.12, 0.74);
         float mow = smoothstep(-0.22, 0.22, sin(F.r * 2.35 + (n2.r - 0.5) * 0.7)) * smoothstep(24.0, 14.0, F.r);
         grass *= (0.66 + n1.r * 0.42 + n2.g * 0.28) * mix(0.93, 1.09, mow);
-        float dry = smoothstep(0.5, 0.86, n1.g * 0.55 + n2.r * 0.5); grass = mix(grass, vec3(0.19, 0.165, 0.082) * (0.6 + n3.g * 0.8), dry * 0.5);
+        float dry = smoothstep(0.5, 0.86, n1.g * 0.55 + n2.r * 0.5); grass = mix(grass, vec3(0.135, 0.118, 0.056) * (0.6 + n3.g * 0.8), dry * 0.45);
         // Long grass at the foot of the barrier and worn earth beside the road.
         float foot = exp(-abs(F.a) * 2.2); grass *= mix(vec3(1.0), vec3(0.62, 0.66, 0.55), foot * 0.8);
         vec3 earth = vec3(0.13, 0.1, 0.068) * (0.6 + n3.g * 0.75);
         float bare = smoothstep(0.75, 0.05, F.r + rough * 0.9) + smoothstep(0.75, 0.95, n2.g * 0.6 + n1.g * 0.5) * 0.35; grass = mix(grass, earth, clamp(bare, 0.0, 1.0) * 0.8);
         // Woods: dark floor near by, the look of tree tops on the far hills.
-        vec3 tops = mix(vec3(0.028, 0.042, 0.018), vec3(0.075, 0.092, 0.038), smoothstep(0.3, 0.8, texture2D(noise, P * 0.021).g * 0.6 + n3.g * 0.4)); grass = mix(grass, tops, vWood);
+        float crowns = texture2D(noise, P * 0.021).g * 0.45 + texture2D(noise, P * 0.083).g * 0.55; vec3 tops = mix(vec3(0.008, 0.014, 0.008), vec3(0.04, 0.052, 0.022), smoothstep(0.3, 0.75, crowns)) * (0.75 + n1.r * 0.5); grass = mix(grass, tops, vWood);
         vec3 stones = mix(texture2D(gravelMap, P * 0.41).rgb, texture2D(gravelMap, P.yx * 0.17).rgb, 0.35); stones = mix(vec3(dot(stones, vec3(0.33))), stones, 0.55) * vec3(0.76, 0.8, 0.83) * (0.7 + n2.g * 0.45) * (0.92 + 0.1 * sin(F.r * 9.0 + n2.r * 5.0));
         gravel = smoothstep(-0.32, 0.32, F.b + rough * 0.9);
         vec3 deck = vec3(0.1, 0.099, 0.097) * (texture2D(tarMap, P * 0.31).g / 0.0137 * 0.6 + 0.4) * (0.72 + n1.g * 0.3 + n2.r * 0.24); deck = mix(deck, vec3(0.16, 0.14, 0.11), smoothstep(0.5, -0.1, F.g) * 0.5);

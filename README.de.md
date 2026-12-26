@@ -10,6 +10,36 @@ Fahre deine Carrera-HYBRID-Autos im Browser: mit 3D-Cockpit, Autopilot, Rennen g
 
 > Hobbyprojekt ohne Verbindung zu Carrera oder zur Stadlbauer Marketing + Vertrieb GmbH. „Carrera“ und „HYBRID“ sind deren Marken. Nutzung auf eigene Verantwortung.
 
+## Die Challenge: Wer schlägt 9,84 Sekunden?
+
+Das ist unsere Strecke zu Hause, und dieser gelbe Ferrari 296 GT3 fuhr sie in **9,84 s**. Mit Autopilot, am 26. Dezember 2026. Schaffst du es schneller?
+
+![Unsere Strecke von oben: 25 nummerierte Teile, Start/Ziel zwischen 25 und 1](docs/img/challenge-track.svg)
+
+| | |
+|---|---|
+| ![Der gelbe Ferrari 296 GT3 auf der Strecke](docs/img/challenge-car.jpg) | ![Die Rekordrunde in der Analyse: Tempo, Gas, Bremsdruck](docs/img/lap.jpg) |
+| Dieses Auto gilt es zu schlagen | Diese Runde gilt es zu schlagen |
+
+**Nachbauen:** 25 Teile, 10,42 m, auf 4,46 x 2,12 m Boden. Einmal Start/Ziel, 14 Geraden, 10 Kurven. In Fahrtrichtung: Start/Ziel, Gerade, links, 2 rechts, 2 Geraden, 2 rechts, 6 Geraden, links, 2 rechts, Gerade, rechts, Gerade, rechts, 3 Geraden.
+
+**Regeln**
+
+1. Ein originales Carrera-HYBRID-Auto ohne Umbau. Reifen und Strecke putzen ist erlaubt und lohnt sich.
+2. Von Hand oder mit Autopilot, mit jeder Abstimmung.
+3. Eine fliegende Runde von Linie zu Linie, immer auf der Strecke, gestoppt von HybridX GT.
+4. Schreib deine Zeit in den [Challenge-Thread](https://github.com/flberger1987/hybridx-gt/issues/1), mit einem Bild von **Analyse**, **Runde**, **Beste**.
+
+| | Runde | Auto | Gefahren von | |
+|---|---|---|---|---|
+| 1 | **9,84 s** | Ferrari 296 GT3 Evo (50051034) | Autopilot, Stufe Limit | [flberger1987](https://github.com/flberger1987), Version 1.2.0 |
+
+<details><summary>So haben wir es gemacht</summary>
+
+Strecke scannen, dann einmal **Analyse**, **Abstimmung**, **Lenkung messen**, damit der Autopilot die Ideallinie fährt. Stufe Limit mit Kurventempo 120 %, Beschleunigung 175 %, Bremsen 100 %, Höchsttempo 125 %, Rutschgrenze 0,16 g. Er lernt Runde für Runde: Die erste gewertete Runde dauerte 10,50 s, die siebte 9,84 s.
+
+</details>
+
 ## Das kann es
 
 - **Selbst fahren** mit Tastatur, Touch, Xbox-, PlayStation- oder Switch-Controller
@@ -18,7 +48,7 @@ Fahre deine Carrera-HYBRID-Autos im Browser: mit 3D-Cockpit, Autopilot, Rennen g
 - **Handy als Fernbedienung:** QR-Code scannen, Auto wählen, losfahren
 - **3D-Ansicht** deiner Strecke aus Cockpit, Verfolger, Front oder TV
 - **Motorklang** je Marke, Bremslichter und Lichthupe wie im echten Rennen
-- **Analyse:** Tempo, Kräfte und Linie farbig auf der Strecke
+- **Analyse:** Tempo, Kräfte und Linie farbig auf der Strecke, dazu eine Runde mit Gas, Bremsdruck und Abstand zur besten
 - **Acht Sprachen:** Deutsch, Englisch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch
 
 | | |

@@ -10,7 +10,13 @@ export const DEFAULT_MOTION = { k: 151, u0: 0, lengths: {}, fitted: false };
 const TAU = 0.17;                  // s: measured 0.13 s dead time and a quick rise after a step of the throttle
 const PACKET_S = 0.045, LATENCY_S = 0.03;          // a change is seen up to one packet late, plus radio
 const Q = { p: 1, v: 45, c: 0.035 };               // drift per square root of a second
-const R_EDGE = 1.2, R_END = 9;                     // cm
+// cm. A piece change says where the car is to about 4 cm: it reads the code now a little sooner, now later.
+export const R_EDGE = 4, R_SURE = 1.2;
+const R_END = 9;
+
+// The wheels jitter the more the quicker they turn: 3 cm/s at 40, 5 at 80, 9 at 160 cm/s (7 laps of our car, 26.12.2026). With a
+// fixed 2.5 the filter followed every jump, and so did the throttle. Neighbouring readings are off together, so it counts more than once.
+export const wheelNoise = (wheel) => Math.max(2.5, 0.1 * wheel);
 
 export const steadySpeed = (m, u) => Math.sign(u) * m.k * Math.max(0, Math.abs(u) - m.u0);
 
@@ -43,10 +49,10 @@ export function createFilter(motion = DEFAULT_MOTION) {
       P[0][0] += Q.p ** 2 * dt * move; P[1][1] += Q.v ** 2 * dt * move; P[2][2] += Q.c ** 2 * dt * move;
     },
     // The car has just crossed an edge. was: the length of the piece it left, or what to add when it rolls back.
-    edge(was, at = 0) {
+    edge(was, at = 0, sigma = R_EDGE) {
       x[0] -= was;
       const spread = Math.abs(x[1]) * PACKET_S / Math.sqrt(12), late = LATENCY_S + PACKET_S / 2;
-      const h = [1, -late, 0], r = R_EDGE ** 2 + spread ** 2;
+      const h = [1, -late, 0], r = sigma ** 2 + spread ** 2;
       const off = Math.abs(at - (x[0] - late * x[1])) / Math.sqrt(P[0][0] + r);
       // Far off: a piece was missed or the car was moved. Take the place, keep what is known about the speed.
       if (off > 5) { P[0] = [900, 0, 0]; P[1][0] = P[2][0] = 0; }
@@ -54,6 +60,7 @@ export function createFilter(motion = DEFAULT_MOTION) {
     },
     // Still no new piece: the car cannot be beyond the end of this one.
     within(length) { if (x[0] > length) fix([1, 0, 0], length, R_END ** 2); else if (x[0] < 0) fix([1, 0, 0], 0, R_END ** 2); },
+    // sigma: how far a reading is off, cm/s, see wheelNoise.
     speed(v, sigma = 5) { fix([0, 1, 0], v, sigma ** 2); },
     // The place on the piece is unknown (just found by its code): in the first part, most likely.
     place(length) { x[0] = length * 0.15; P[0] = [(length / 4) ** 2, 0, 0]; P[1][0] = P[2][0] = 0; },

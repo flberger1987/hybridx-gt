@@ -153,16 +153,18 @@ export function trackPacket(t) {
   if (slide.packet(t, pose, track)) { live.event('rutscht', { piece: pose.piece, s: pose.s, v: pose.v, right: t.accel.right }); drive.spin(); pilot?.slip(pose.piece); tuning.trouble(); }
   brakeTest?.feel(t.accel);
   if (lineTest) { const { steer } = lineTest; lineTest.packet(t.speed, at, gap); if (lineTest.done) endLineTest(); else if (lineTest.steer !== steer) sayLineTest(); }
-  if (pose) trace.packet(t, pose, slide.push, now);
+  if (pose) trace.packet(t, pose, slide.push, now, frame.out);
   if (pose) tuning.packet(pose, slide.push);
   if (at?.entered) {
     let lap;
     if (at.slipped) tuning.trouble();
     if (pilot && at.piece !== null) {
-      lap = pilot.piece(at.piece, pieceAt === null ? null : now - pieceAt, now, at.slipped);
+      lap = pilot.piece(at.piece, pieceAt === null ? null : now - pieceAt, now, at.slipped, at.skipped, at.unsure);
       if (at.slipped) live.event('schlupf', { piece: at.piece });
+      if (at.skipped.length || at.unsure) live.event('überlesen', { pieces: at.skipped, piece: at.piece, ahead: pose.ahead, v: pose.v });
       if (lap) { live.event('runde', { ...lap, grip: pilot.grip, tune: pilot.tune }); keepGrip(); }
     }
+    if (at.skipped.some((k) => track.codes[k] === 0x01)) tuning.startLine(null, null);       // the line was there, but when is not known
     if (at.piece !== null && track.codes[at.piece] === 0x01) tuning.startLine(now, pilot ? lap : undefined);
     pieceAt = now;
   }
@@ -179,7 +181,7 @@ export function trackPacket(t) {
 }
 
 // ---- Off the track ----
-const OFF = { lifted: tr('Dein Auto liegt nicht auf den Rädern.'), code: tr('Dein Auto ist neben der Strecke.'), silence: tr('Dein Auto ist neben der Strecke.'), stale: tr('Dein Auto kommt nicht weiter.') };
+const OFF = { lifted: tr('Dein Auto liegt nicht auf den Rädern.'), code: tr('Dein Auto ist neben der Strecke.'), silence: tr('Dein Auto ist neben der Strecke.'), stale: tr('Dein Auto kommt nicht weiter.'), empty: tr('Der Akku deines Autos ist leer.') };
 let goOn = false;                                             // it left the track in Automodus: offer to go on
 const goOnAction = { label: tr('Weiterfahren'), run: () => startPilot() };
 function showOff() {
@@ -189,9 +191,11 @@ function showOff() {
   trace?.spoil();
   drive.spin();                                               // gentle gas and full lock, see aids.js
   if (brakeTest?.braking) { brakeTest.fail(); reportBrake(); }
-  if (pilot) { const { piece } = locator.pose(); if (piece !== null) { pilot.slip(piece, 0.75); keepGrip(); } tuning.crashed(); endScan(tr('{0} Es hat angehalten und merkt sich die Stelle.', OFF[why])); goOn = true; }
+  if (why === 'empty') { if (pilot || calibration) endScan(OFF[why]); }        // not the fault of the track: nothing to learn
+  else if (pilot) { const { piece } = locator.pose(); if (piece !== null) { pilot.slip(piece, 0.75); keepGrip(); } tuning.crashed(); endScan(tr('{0} Es hat angehalten und merkt sich die Stelle.', OFF[why])); goOn = true; }
   else if (calibration) endScan(tr('{0} Die Kalibrierung ist abgebrochen.', OFF[why]));
   message('halt', null);
+  if (why === 'empty') return message('off', { text: `${OFF[why]} ${tr('Lade es, dann geht es weiter.')}`, tone: 'warn' });
   message('off', { text: `${OFF[why]}${was ? tr(' Stelle es auf die Strecke, dann geht es weiter.') : ''}`, tone: 'warn', action: was ? goOnAction : null });
 }
 
@@ -301,7 +305,7 @@ const phoneCar = {
 // Main loop, f: the drive frame.
 export function trackTick(dt, f) {
   frame = f; if (phoneOn && !phoneLocked && performance.now() - phoneHeard > PHONE_SILENT_MS) lockPhone();
-  const sent = stepOf(f.out) / 127;                          // the car gets whole steps only
+  const sent = stepOf(f.out, f.auto) / 127;                          // the car gets whole steps only
   locator?.advance(dt, sent, f.sentSteer);
   const lost = offTrack.state; offTrack.advance(dt, locator?.pose().v ?? 0); if (offTrack.state !== lost) showOff();
   const next = locator?.next();

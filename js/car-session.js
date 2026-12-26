@@ -17,6 +17,7 @@
 import { SEND_INTERVAL_MS, describe } from '../protocol.js';
 
 // MIN_GAP_MS caps the send rate so fast finger moves do not flood the car.
+const STUCK_MS = 300;                  // a write takes 10 to 30 ms; one that takes this long is not coming back (OmegaSim gives up here too)
 const MIN_GAP_MS = 25;
 const RATE_MS = 1000;
 const cancelled = () => Object.assign(new Error('cancelled'), { cancelled: true });
@@ -42,7 +43,7 @@ export function createCarSession({ transport, clock = realClock, getPacket, retr
   let link = null, offs = [];
   let epoch = 0;                        // bumped when a connect or attempt is abandoned: late results of the old one are dropped
   let userClosed = false, opening = false, closedWhileOpening = false;
-  let writing = false, pending = false, paused = false, lastWrite = -Infinity;
+  let writing = false, flight = 0, pending = false, paused = false, lastWrite = -Infinity;
   let heartbeat = null, rateTimer = null, gapTimer = null, retryTimer = null;
   let sent = 0, recv = 0;               // packet counts of the current rate window
 
@@ -169,10 +170,13 @@ export function createCarSession({ transport, clock = realClock, getPacket, retr
       return;
     }
     writing = true; pending = false; lastWrite = clock.now();
+    // A write that never comes back would stop the stream for good, and with it the brakes: after STUCK_MS the next one goes out.
+    const mine = ++flight, stuck = clock.setTimeout(() => { if (mine !== flight) return; flight++; writing = false; emit('writeFailed', 'stuck'); pump(); }, STUCK_MS);
     try { await link.write(getPacket()); sent++; }
-    catch (e) { emit('writeFailed', e.message); }
-    finally { writing = false; }
-    if (pending && !paused) pump();
+    catch (e) { if (mine === flight) emit('writeFailed', e.message); }
+    finally { clock.clearTimeout(stuck); }
+    if (mine !== flight) return;        // given up, another one is on its way
+    writing = false; if (pending && !paused) pump();
   }
 
   return {

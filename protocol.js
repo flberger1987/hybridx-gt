@@ -29,7 +29,9 @@ export const ASSIST_LEVELS = [
 
 // Throttle byte = 0xDF + delta (mod 256). Forward range is wide; reverse beyond
 // about -95 wraps into the forward range, and only -64 is confirmed safe on a real car.
-const LIMITS = { reverseDelta: -64, maxDelta: 127, steerMax: 127 };
+// Full throttle for the driver is 127. The byte goes on to 144 and more before it wraps; only the Automodus uses that, and it has to ask for it (boost: true).
+const LIMITS = { reverseDelta: -64, maxDelta: 127, boostDelta: 144, steerMax: 127 };
+export const MOST_BOOST = LIMITS.boostDelta / LIMITS.maxDelta;
 // Reverse limit in normalized units (1 = full forward). The simulation must stay within it.
 export const REVERSE_CAP = -LIMITS.reverseDelta / LIMITS.maxDelta;
 
@@ -49,8 +51,8 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // Raw 20-byte frame from byte values. throttleDelta: byte 6 = 0xDF + delta. steer7 / steer9: signed
 // -127..127 for bytes 7 and 9 (the app sends the same value in both; diag.html tests whether they differ).
 // assist: byte 10. flags: byte 14. Reverse stays clamped at -64 here too: deeper wraps to full forward.
-function rawCommand({ throttleDelta = 0, steer7 = 0, steer9 = steer7, assist = DEFAULT_ASSIST, flags = TRACK_RAIL | LIGHT_HEAD } = {}) {
-  const t = (0xdf + clamp(Math.round(throttleDelta), LIMITS.reverseDelta, LIMITS.maxDelta)) & 0xff;
+function rawCommand({ throttleDelta = 0, steer7 = 0, steer9 = steer7, assist = DEFAULT_ASSIST, flags = TRACK_RAIL | LIGHT_HEAD, boost = false } = {}) {
+  const t = (0xdf + clamp(Math.round(throttleDelta), LIMITS.reverseDelta, boost ? LIMITS.boostDelta : LIMITS.maxDelta)) & 0xff;
   const s7 = clamp(Math.round(steer7), -LIMITS.steerMax, LIMITS.steerMax) & 0xff;
   const s9 = clamp(Math.round(steer9), -LIMITS.steerMax, LIMITS.steerMax) & 0xff;
   const body = [0xaf, 0, 0, 0, 0, 0, t, s7, 0x80, s9, assist & 0xff, 0x00, 0x01, 0x00, flags & 0xff, 0x04, 0, 0, 0];
@@ -60,23 +62,24 @@ function rawCommand({ throttleDelta = 0, steer7 = 0, steer9 = steer7, assist = D
 
 // The quantized throttle that goes into byte 6 (as a delta). Equal steps mean equal bytes, so the
 // app can send a new frame exactly when the step changes.
-export const stepOf = (throttle) => clamp(Math.round(throttle * LIMITS.maxDelta), LIMITS.reverseDelta, LIMITS.maxDelta);
+export const stepOf = (throttle, boost = false) => clamp(Math.round(throttle * LIMITS.maxDelta), LIMITS.reverseDelta, boost ? LIMITS.boostDelta : LIMITS.maxDelta);
 
-// The throttle step (-128..127) in a command frame.
-export const stepFromFrame = (bytes) => ((bytes[6] - 0xdf + 384) % 256) - 128;
+// The throttle step (-95..160) in a command frame.
+export const stepFromFrame = (bytes) => ((bytes[6] - 0xdf + 351) % 256) - 95;
 
 // steer, throttle: -1..1. head, blink, brake, track: booleans; the flag bits stay in here.
 // Blink uses the head light bit too (the car blinks the head lights).
-export function drive({ steer = 0, throttle = 0, track = true, head = true, blink = false, brake = false, assist = DEFAULT_ASSIST } = {}) {
-  const step = stepOf(throttle);
+export function drive({ steer = 0, throttle = 0, track = true, head = true, blink = false, brake = false, assist = DEFAULT_ASSIST, boost = false } = {}) {
+  const step = stepOf(throttle, boost);
   const steerByte = Math.round(steer * LIMITS.steerMax);
   const flags = (track ? TRACK_RAIL : TRACK_FREE) | (head || blink ? LIGHT_HEAD : 0) | (blink ? LIGHT_BLINK : 0) | (brake ? LIGHT_BRAKE : 0);
-  return { bytes: rawCommand({ throttleDelta: step, steer7: steerByte, steer9: steerByte, assist, flags }), step };
+  return { bytes: rawCommand({ throttleDelta: step, steer7: steerByte, steer9: steerByte, assist, flags, boost }), step };
 }
 
 // Diagnostics path (diag.html). The app never uses this.
-export const raw = { command: rawCommand, LIMITS, BATTERY: { empty: 138, full: 155 } }; // battery scale: estimate; sources disagree (111..138)
+export const raw = { command: rawCommand, LIMITS, BATTERY: { empty: 129, full: 149 } }; // empty: our car switched motor and sensors off at 129 after 25 min of driving (25.12.2026, once); full: the most that both our cars ever sent, in about 30 recordings (26.12.2026)
 
+const LOW_PCT = 15;
 export const batteryPctOf = (rawByte) =>
   clamp(Math.round(((rawByte - raw.BATTERY.empty) / (raw.BATTERY.full - raw.BATTERY.empty)) * 100), 0, 100);
 
@@ -101,6 +104,8 @@ export function describe(bytes) {
   return {
     batteryRaw: b[10],
     batteryPct: batteryPctOf(b[10]),
+    batteryLow: b[10] > 0 && batteryPctOf(b[10]) <= LOW_PCT,      // two to four minutes of driving left
+    dead: b[10] === 0,             // motor and sensors are off, only the radio still answers: every other field stands still
     counter: b[9],                 // increments with every notification
     tile,
     count: b[11],                  // steps when the car enters the next track piece (OmegaSim recordings, see locate.js)

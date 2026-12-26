@@ -10,7 +10,11 @@ import { el, de, seconds as sec, put, figures, press } from './ui.js';
 
 export const FONT = 'system-ui, sans-serif', INK = '#f3f4f5', INK2 = '#b3b8bf', MUTED = '#868d96', GRID = '#2a2e33';
 let app = null, painted = 0, chosen = 'me', mouse = null, fit = null, options = '';
-const quantity = () => (QUANTITIES[cfg.heat] ? cfg.heat : 'v');
+// The tab „Runde“ shows one lap only (lap-view.js): lap from lapdata.js, at: the place under the pointer in cm.
+export const focus = { lap: null, at: null };
+const quantity = () => (QUANTITIES[cfg.heat] ? cfg.heat : 'v'), shown = () => (focus.lap ? 'pedal' : quantity());
+// The car that is looked at.
+export function seen() { const cars = app?.cars() ?? []; return cars.find((c) => c.key === chosen) ?? cars[0]; }
 
 // The canvas at screen resolution, cleared, in CSS pixels. null while it is hidden.
 export function paper(id) {
@@ -28,7 +32,7 @@ function fitTo(track, w, h) {
   return (fit = { track, w, h, k, at, road });
 }
 // The value at a place: from this lap, else from the last one.
-function valueAt(trace, i, key) { const { now, last } = trace.laps, v = now[key][i]; return v !== null ? { v, off: smooth(now.off, i), fresh: true } : last && last[key][i] !== null ? { v: last[key][i], off: smooth(last.off, i), fresh: false } : null; }
+function valueAt(trace, i, key) { const f = focus.lap; if (f) return f[key][i] === null ? null : { v: f[key][i], off: smooth(f.off, i), fresh: true }; const { now, last } = trace.laps, v = now[key][i]; return v !== null ? { v, off: smooth(now.off, i), fresh: true } : last && last[key][i] !== null ? { v: last[key][i], off: smooth(last.off, i), fresh: false } : null; }
 // The place jumps a little when the car reads a new piece; that must not look like a kink in the line.
 function smooth(off, i) { let sum = 0, w = 0; for (let d = -4; d <= 4; d++) { const o = off[(i + d + off.length) % off.length], g = 5 - Math.abs(d); if (o !== null) { sum += o * g; w += g; } } return w ? sum / w : 0; }
 
@@ -41,12 +45,15 @@ export function line3d(trace) {
 }
 
 function drawMap(car) {
-  const p = paper('mapCanvas'); if (!p) return; const { g, w, h } = p, { track } = car.trace, F = fitTo(track, w, h), key = quantity(), n = car.trace.laps.n, step = track.length / n;
+  const p = paper('mapCanvas'); if (!p) return; const { g, w, h } = p, { track } = car.trace, F = fitTo(track, w, h), key = shown(), n = car.trace.laps.n, step = track.length / n;
   g.lineJoin = 'round'; g.lineCap = 'butt';
   g.strokeStyle = '#4a5058'; g.lineWidth = WIDTH_CM * F.k + 3; g.stroke(F.road); g.strokeStyle = '#1d2024'; g.lineWidth = WIDTH_CM * F.k; g.stroke(F.road);
   g.strokeStyle = '#ffffff1f'; g.lineWidth = 1; g.setLineDash([5, 6]); g.stroke(F.road); g.setLineDash([]);
   // Start/finish and the numbers of the pieces.
   { const a = F.at(poseAt(track, 0, -WIDTH_CM / 2)), b = F.at(poseAt(track, 0, WIDTH_CM / 2)); g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
+  // Which way it goes: arrows along the outside, about one a metre.
+  g.strokeStyle = INK2; g.lineWidth = 2.5; g.lineCap = g.lineJoin = 'round';
+  for (let k = 0, m = Math.max(4, Math.round(track.length / 105)); k < m; k++) { const s = (k + 0.3) * track.length / m, a = 4; g.beginPath(); for (const [i, [d, o]] of [[-a, -a], [0, 0], [-a, a]].entries()) { const [x, y] = F.at(poseAt(track, (s + d + track.length) % track.length, WIDTH_CM * -0.74 + o)); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
   g.fillStyle = MUTED; g.font = `500 12px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   const set = []; track.starts.forEach((s, i) => { const [x, y] = F.at(poseAt(track, s + track.lengths[i] / 2, WIDTH_CM * 0.95)); if (set.some((q) => Math.hypot(q[0] - x, q[1] - y) < 19)) return; set.push([x, y]); g.fillText(i + 1, x, y); });   // no number over another
   // The line. Older values (last lap) are thinner and fainter.
@@ -61,6 +68,7 @@ function drawMap(car) {
     const pose = o.pose; if (!pose.known) continue; const mine = o.key === car.key, [x, y] = F.at(poseAt(track, pose.s, mine ? car.trace.offset : pose.lateral));
     g.fillStyle = o.colour; g.strokeStyle = '#0d0e10'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, mine ? 9 : 7, 0, 7); g.stroke(); g.fill();
   }
+  if (focus.at !== null) { const i = Math.min(n - 1, Math.floor(focus.at / step)), [x, y] = F.at(poseAt(track, focus.at, smooth(focus.lap.off, i))); g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 11, 0, 7); g.stroke(); }
   hover(car, F, step, n);
 }
 function hover(car, F, step, n) {
@@ -80,7 +88,7 @@ function drawForce({ trace, colour }) {
   g.strokeStyle = GRID; g.lineWidth = 1; for (const r of [0.1, 0.2, 0.3]) { g.beginPath(); g.arc(w / 2, h / 2, r * k, 0, 7); g.stroke(); }
   g.beginPath(); g.moveTo(w / 2 - R, h / 2); g.lineTo(w / 2 + R, h / 2); g.moveTo(w / 2, h / 2 - R); g.lineTo(w / 2, h / 2 + R); g.stroke();
   g.fillStyle = MUTED; g.font = `12px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(tr('Gas'), w / 2, 8); g.fillText(tr('Bremse'), w / 2, h - 8);
-  g.textAlign = 'left'; g.fillText(tr('rechts'), w / 2 + R + 6, h / 2); g.textAlign = 'right'; g.fillText(tr('links'), w / 2 - R - 6, h / 2); g.textAlign = 'left'; g.fillText('0,3 g', x(0.22), y(0.24));
+  g.textAlign = 'left'; g.fillText(tr('rechts'), w / 2 + R + 6, h / 2); g.textAlign = 'right'; g.fillText(tr('links'), w / 2 - R - 6, h / 2); g.textAlign = 'left'; g.fillText(`${de(0.3, 1)} g`, x(0.22), y(0.24));
   const last = trace.past.at(-1)?.t ?? 0, tail = trace.past.filter((q) => last - q.t < 1.5), hold = (a) => Math.max(-0.33, Math.min(0.33, a));
   tail.forEach((q, i) => { if (!i) return; g.globalAlpha = i / tail.length * 0.7; g.strokeStyle = INK2; g.lineWidth = 2; g.beginPath(); g.moveTo(x(hold(tail[i - 1].right)), y(hold(tail[i - 1].along))); g.lineTo(x(hold(q.right)), y(hold(q.along))); g.stroke(); }); g.globalAlpha = 1;
   g.fillStyle = colour; g.strokeStyle = '#0d0e10'; g.lineWidth = 3; g.beginPath(); g.arc(x(hold(trace.right)), y(hold(trace.along)), 7, 0, 7); g.stroke(); g.fill();
@@ -103,15 +111,20 @@ export function draw() {
   const t = performance.now(); if (t - painted < 45) return; painted = t;
   const cars = app.cars(), list = cars.map((c) => `${c.key}|${c.name}`).join();
   if (list !== options) { options = list; if (!cars.some((c) => c.key === chosen)) chosen = 'me'; $('mapWho').replaceChildren(...cars.map((c) => { const o = new Option(c.name, c.key); o.selected = c.key === chosen; return o; })); $('mapWho').hidden = cars.length < 2; }
-  const car = cars.find((c) => c.key === chosen) ?? cars[0]; if (!car?.trace) return;
-  drawMap(car); drawForce(car); drawNumbers(car); const { past } = car.trace;
-  drawPast('pastSpeed', past, [0, 180], [[0, '0'], [100, '1 m/s']], (q) => Math.abs(q.v), '#5b9ee6'); drawPast('pastForce', past, [-0.25, 0.25], [[0.2, '0,2 g'], [0, '0'], [-0.2, '−0,2 g']], (q) => q.along, '#e5a83b');
+  const car = seen(); if (!car?.trace) return;
+  scale(); drawMap(car); drawForce(car); drawNumbers(car); const { past } = car.trace;
+  drawPast('pastSpeed', past, [0, 180], [[0, '0'], [100, '1 m/s']], (q) => Math.abs(q.v), '#5b9ee6'); drawPast('pastForce', past, [-0.25, 0.25], [[0.2, `${de(0.2, 1)} g`], [0, '0'], [-0.2, `−${de(0.2, 1)} g`]], (q) => q.along, '#e5a83b');
 }
 
+// The colours under the map.
+let scaled = '';
+function scale() {
+  const key = shown(), q = QUANTITIES[key]; if (key === scaled) return; scaled = key; $('mapKeys').hidden = !!focus.lap;
+  $('mapRamp').style.background = rampCss(key); put($('mapLow'), key === 'pedal' ? q.show(q.from) : `${q.ends[0]} ${q.show(q.from)}`); put($('mapHigh'), key === 'pedal' ? q.show(q.to) : `${q.show(q.to)} ${q.ends[1]}`);
+}
 function look() {
-  const key = quantity(), q = QUANTITIES[key];
+  const key = quantity(); scale();
   for (const b of $('mapKeys').children) press(b, b.dataset.key === key);
-  $('mapRamp').style.background = rampCss(key); put($('mapLow'), `${q.ends[0]} ${q.show(q.from)}`); put($('mapHigh'), `${q.show(q.to)} ${q.ends[1]}`);
   $('map3d').setAttribute('aria-checked', String(cfg.heat3d)); put($('map3d').lastElementChild, cfg.heat3d ? tr('An') : tr('Aus'));
   app.changed();
 }

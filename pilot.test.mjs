@@ -19,6 +19,9 @@ import { describe, stepOf, CM_S_PER_STEP } from './protocol.js';
   const lifted = (up) => { for (let i = 0; i < 12; i++) o.packet({ tile: 4, count: 3, accel: { ahead: 0, right: 0, up } }, 0.03); return o.state; }; assert.equal(lifted(1), null); assert.equal(lifted(0.3), 'lifted'); assert.equal(lifted(1), null);
   for (let i = 0; i < 200; i++) { o.packet({ tile: null, count: 2 }, 0.045); o.advance(0.045, 0); } assert.equal(o.state, null, 'standing still is fine');
   o.reset(2); assert.equal(on(0, 3, 20), null, 'just put back: time to find the first code'); assert.equal(on(2, 3, 2), null); assert.equal(on(0, 3, 8), 'code', 'after that as strict as ever');
+  // What our car sent with an empty battery (25.12.2026): the piece code and the speed stand still, the battery byte is 0.
+  { const good = new Uint8Array(20); good[2] = 0x9c; good[10] = 0x80; good[11] = 0x61; good[12] = 4; const gone = good.slice(); gone[10] = 0; const e = createOffTrack(); e.packet(describe(good), 0.03); assert.equal(describe(good).batteryLow, true); assert.equal(e.packet(describe(gone), 0.03), 'empty'); e.advance(0.03, 60); for (let i = 0; i < 40; i++) e.packet(describe(gone), 0.03); assert.equal(e.state, 'empty', 'it stays so'); for (let i = 0; i < 5; i++) e.packet(describe(good), 0.03); assert.equal(e.state, null, 'charged again');
+    const other = createOffTrack(); for (let i = 0; i < 40; i++) { gone[11] = i; other.packet(describe(gone), 0.03); } assert.equal(other.state, null, 'a car that never sends its battery'); }
   const floor = createOffTrack(); for (let i = 0; i < 200; i++) { floor.packet({ tile: null, count: 0 }, 0.045); floor.advance(0.045, 80); } assert.equal(floor.state, null, 'never was on a track'); }
 
 // ---- the plan ----
@@ -59,8 +62,31 @@ function lapRun(level, holds, seconds) {
   assert.equal(late.percent, r.pilot.percent, 'what it learned can be kept'); assert.ok(r.times.at(-1) < r.times[0] * 1.02); void half; console.log(`pilot limit: ${r.slips.length} slips in ${r.times.length} clean laps, best ${r.pilot.best.toFixed(2)} s`); }
 // ---- what the sensor feels: a piece where the car is pushed out gets no quicker, others do ----
 { const p = createPilot(home, { level: 'limit', motion: DEFAULT_MOTION }); let t = 0; const lap = (push) => { for (let i = 0; i < home.codes.length; i++) { p.piece(i, null, t); p.drive({ known: true, s: home.starts[i] + 5, piece: i, v: 80, scale: 1 }, i === 3 ? push : 0.05); t += 0.4; } };
-  for (let k = 0; k < 5; k++) lap(0.2); assert.equal(p.grip[3], 1, 'held'); assert.ok(p.grip[8] > 1.05, `${p.grip[8]}`); lap(0.3); lap(0.05); assert.ok(p.grip[3] < 1, 'less'); }
+  for (let k = 0; k < 7; k++) lap(0.2); assert.equal(p.grip[3], 1, 'held'); assert.ok(p.grip[8] > 1.05, `${p.grip[8]}`); lap(0.3); lap(0.05); assert.ok(p.grip[3] < 1, 'less'); }
 // ---- another car lies beside the track: slow down, but not hard, least of all in a curve ----
 { const p = createPilot(home, { level: 'fast', motion: DEFAULT_MOTION }); p.piece(1, null, 0); p.piece(2, null, 1); const at = (i, v, cap) => v / DEFAULT_MOTION.k - p.drive({ known: true, s: home.starts[i] + home.lengths[i] / 2, piece: i, v, scale: 1 }, 0, cap).throttle;
   const straight = at(12, 95, 42), bend = at(8, 72, 30); assert.ok(straight > 0.15 && straight <= 0.2001, `${straight}`); assert.ok(bend > 0.03 && bend < straight * 0.9, `${bend}`); }
 console.log('pilot tests passed');
+
+// boost: quicker on the straights only, and it brakes no harder for the curve behind.
+{ const make = (boost) => createPilot(buildTrack(DEMO_CODES), { level: 'fast', motion: DEFAULT_MOTION, tune: { top: 1.25, boost } }), v = (p) => p.plan.map((q) => q.v), a = make(1), b = make(144 / 127), most = Math.max(...v(a));
+  assert.ok(b.lapTime <= a.lapTime && Math.max(...v(b)) <= most * 1.135 && Math.min(...v(b)) === Math.min(...v(a))); assert.ok(Math.min(...b.plan.map((q) => q.rate)) >= -1.65); }
+
+// Only „Limit“ drives with it by itself. On a long straight it then asks for more than full throttle.
+{ const ring = buildTrack([1, 2, 3, 4, 4, 2, 2, 4, 4, 2, 2, 2, 2, 2, 2, 3, 4, 4, 2, 4, 2, 4, 2, 2, 2]), most = (level) => { const p = createPilot(ring, { level, motion: DEFAULT_MOTION, straight: true, tune: { top: 1.25, pull: 1.7 } }), all = []; for (let s = 0; s < ring.length; s += 5) all.push(p.drive({ known: true, v: p.speedAt(s), s, scale: 1, piece: null }).throttle); return Math.max(...all); };
+  assert.ok(most('calm') <= 1 && most('fast') <= 1, `${most('calm')} ${most('fast')}`); assert.ok(most('limit') > 1.03 && most('limit') <= 144 / 127 + 1e-9, `${most('limit')}`); }
+
+// The place is lost at full speed: it brakes as for a curve. Slowly it feels its way on as before.
+{ const p = createPilot(buildTrack(DEMO_CODES), { level: 'fast', motion: DEFAULT_MOTION }), at = (v) => p.drive({ known: false, sensor: true, v, s: 0, scale: 1, piece: null }).throttle; assert.ok(at(165) > 0.7 && at(165) < 165 / DEFAULT_MOTION.k - 0.2); assert.ok(Math.abs(at(30) - 0.24) < 1e-9); }
+// It may be farther on than it reads (locate.js): it brakes for the curve that may already be there, and learns nothing from such a piece.
+{ const ring = buildTrack([1, 2, 3, 4, 4, 2, 2, 4, 4, 2, 2, 2, 2, 2, 2, 3, 4, 4, 2, 4, 2, 4, 2, 2, 2]), p = createPilot(ring, { level: 'fast', motion: DEFAULT_MOTION, straight: true }), at = (s, ahead) => p.drive({ known: true, v: 130, s, ahead, scale: 1, piece: 13 }).throttle, s = ring.starts[13];
+  assert.ok(at(s, 0) > at(s, 40) + 0.05, `${at(s, 0)} ${at(s, 40)}`); assert.ok(Math.abs(at(s, 40) - at(s + 40, 0)) < 0.02); assert.equal(at(ring.starts[10], 0), at(ring.starts[10], 20), 'nothing to brake for there');
+  const before = p.grip; p.piece(1, null, 0); for (let i = 1; i < 25; i++) p.piece((i + 1) % 25, 5, i, true, [], true); assert.ok(p.grip.every((g, i) => g >= before[i]), 'nothing learned'); }
+// A lap with start/finish not read does not count, and the next one is measured from the line again.
+{ const ring = buildTrack(DEMO_CODES), p = createPilot(ring, { level: 'fast', motion: DEFAULT_MOTION, straight: true }), n = ring.codes.length; let t = 0; const laps = []; const go = (from, to) => { for (let k = from; k < to; k++) { t += 0.4; const l = p.piece(k % n, 0.4, t); if (l) laps.push(l.time); } }; go(1, n + 1); go(1, n); const a = laps.length; t += 0.8; assert.equal(p.piece(1, 0.8, t, false, [0]), null); go(2, n + 1); assert.equal(laps.length, a, 'no lap of twice the length'); go(1, n + 1); assert.ok(Math.abs(laps.at(-1) - 0.4 * n) < 1e-6); }
+// The first laps after a start are driven with care, whatever was learned before, and teach nothing. A start just before the line is no lap.
+{ const ring = buildTrack([1, 2, 3, 4, 4, 2, 2, 4, 4, 2, 2, 2, 2, 2, 2, 3, 4, 4, 2, 4, 2, 4, 2, 2, 2]), n = ring.codes.length, grip = new Array(n).fill(1.18), make = (level, more = {}) => createPilot(ring, { level, motion: DEFAULT_MOTION, grip, ...more });
+  const p = make('limit'), curve = () => p.speedAt(ring.starts[2] + 15), top = () => Math.max(...p.plan.map((q) => q.v)); let t = 0; const go = (from, to) => { for (let k = from; k < to; k++) { t += 0.4; p.piece(k % n, 0.4, t); } };
+  const first = curve(), fastest = top(), before = p.grip; go(n, n + 1); assert.equal(curve(), first, 'started just before the line'); go(1, n + 1); const second = curve(); assert.ok(Math.abs(second / first - 0.95 / 0.9) < 0.01, `${first} ${second}`); assert.deepEqual(p.grip, before, 'nothing learned');
+  go(1, n + 1); const third = curve(); assert.ok(Math.abs(third / first - 1 / 0.9) < 0.01, `${first} ${third}`); assert.ok(top() > fastest * 1.05); assert.deepEqual(p.grip, before); go(1, n + 1); assert.ok(p.grip[8] > before[8], 'then it learns');
+  const calm = make('calm'), v = calm.speedAt(ring.starts[2] + 15); for (let k = n; k <= 2 * n; k++) calm.piece(k % n, 0.4, k); assert.equal(calm.speedAt(ring.starts[2] + 15), v, 'calm is slow enough'); assert.ok(Math.abs(make('limit', { straight: true }).speedAt(ring.starts[2] + 15) / first - 0.95 / 0.9) < 0.01, 'in the grid it has driven a lap'); }

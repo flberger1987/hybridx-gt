@@ -7,17 +7,17 @@ import { carById } from './garage.js';
 
 const LOCK = 0.5;                                                 // full lock of the front wheels, rad
 
-// Another car on the track: seen from outside only, in the light version.
-export async function loadRival(id) {
-  const shell = await createShell({ far: true }), root = new THREE.Group(); root.add(shell.group); let wanted = null;
+// Another car on the track: seen from outside only, in the light version. probe: what the paint mirrors, or null (probe.js).
+export async function loadRival(id, probe) {
+  const shell = await createShell({ far: true, probe, lamps: true }), root = new THREE.Group(); root.add(shell.group); let wanted = null;
   const setCar = async (next) => { if (wanted === next) return; wanted = next; await shell.set(carById(next)); };
   await setCar(id);
-  return { root, setCar, update(state, dt) { shell.wheels.move(state.steer * LOCK, state.speed, dt); shell.lights(state); }, dispose: shell.dispose };
+  return { root, setCar, update(state, dt) { shell.wheels.move(state.steer * LOCK, state.speed, dt); shell.lights(state, dt); }, dispose: shell.dispose };
 }
 
 // The driver's own car.
-export async function loadCar(id) {
-  const shell = await createShell(), root = new THREE.Group(), cockpit = createCockpit(); root.add(shell.group, cockpit.root);
+export async function loadCar(id, probe) {
+  const shell = await createShell({ probe, lamps: true }), root = new THREE.Group(), cockpit = createCockpit(); root.add(shell.group, cockpit.root);
 
   // The shadow on the road: the light version of the body, never drawn itself, and plain wheels.
   const shadow = new THREE.Group(), hidden = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), wheel = new THREE.CylinderGeometry(1, 1, 1, 18).rotateZ(Math.PI / 2);
@@ -43,6 +43,6 @@ export async function loadCar(id) {
     // Inside: cockpit, clear panes. Outside: dark panes, no cabin.
     seenFromInside(on) { if (inside === on) return; inside = on; cockpit.root.visible = on; shell.seenFromInside(on); },
     // steer -1..1, speed m/s, brakeOn, lights
-    update(state, dt) { if (inside) cockpit.steer(state.steer); shell.wheels.move(state.steer * LOCK, state.speed, dt); shell.lights(state); },
+    update(state, dt) { if (inside) cockpit.steer(state.steer); shell.wheels.move(state.steer * LOCK, state.speed, dt); shell.lights(state, dt); },
   };
 }

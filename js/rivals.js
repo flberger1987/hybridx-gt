@@ -16,9 +16,9 @@ const MAX = 5;                         // more links than that are not reliable 
 export const OWN = '#f3f4f5';          // the driver's own car, on every map and list
 const COLOURS = ['#2b9be0', '#ffc21a', '#35d07a', '#c57bff', '#ff8a3c'];
 const TELL_MS = 200;                   // how often a phone hears about its car
-const OFF = { lifted: 'hochgehoben', code: 'neben der Strecke', silence: 'neben der Strecke', stale: 'hängt fest' };      // sent to the phones, translated there
+const OFF = { lifted: 'hochgehoben', code: 'neben der Strecke', silence: 'neben der Strecke', stale: 'hängt fest', empty: 'Akku leer' };      // sent to the phones, translated there
 // After the name of the car.
-const LEFT = { lifted: tr('liegt nicht auf den Rädern. Stelle es auf die Strecke, dann geht es weiter.'), stale: tr('kommt nicht weiter. Stelle es auf die Strecke, dann geht es weiter.') }; LEFT.code = LEFT.silence = tr('ist neben der Strecke. Stelle es auf die Strecke, dann geht es weiter.');
+const LEFT = { lifted: tr('liegt nicht auf den Rädern. Stelle es auf die Strecke, dann geht es weiter.'), stale: tr('kommt nicht weiter. Stelle es auf die Strecke, dann geht es weiter.'), empty: tr('hat keinen Strom mehr. Lade es, dann geht es weiter.') }; LEFT.code = LEFT.silence = tr('ist neben der Strecke. Stelle es auf die Strecke, dann geht es weiter.');
 export const cars = [];                // { key, auto, car (id), colour, note, phone (id or null), battery, ask, marked, armed }
 let track = null, app = null, lastTold = 0, base = 0;       // base: my laps when the race began
 const subs = []; const changed = () => { for (const fn of subs) fn(); };
@@ -144,14 +144,14 @@ export async function add() {
     if (name === 'learned') { if (!demo.on) settings.set('grips', withLearned(cfg, entry.auto.session.name, track, levelKey(cfg, entry.auto.session.name, entry.auto.level), data.grip)); return; }
     app.live.event(`gegner ${name === 'state' ? data.state : name}`, { car: entry.car, device: entry.auto?.session.name, level: entry.auto?.level, ...(name === 'lap' ? data : { why: data.why, ...(name === 'off' ? entry.auto.place : {}) }) });
     entry.note = name === 'off' ? tr(OFF[data.why]) : name === 'back' ? tr('wieder auf der Strecke') : '';
-    if (name === 'off' && entry.ran) tell(LEFT[data.why], { action: goOn });
+    if (name === 'off' && entry.ran) tell(LEFT[data.why], { action: data.why === 'empty' ? null : goOn });
     if (name === 'home' && !heat) { entry.note = ''; tell(tr('steht vor Start/Ziel.'), { tone: 'ok', action: goOn, ms: 6000 }); }
     if (name === 'state' && data.state === 'reconnecting') { again ||= entry.ran; tell(tr('hat die Verbindung verloren. Die App verbindet neu …')); }
     if (name === 'state' && data.state === 'connected' && cars.includes(entry)) { if (again) tell(tr('ist wieder verbunden.'), { tone: 'ok', action: goOn }); else message('rival', null); again = false; }
     changed();
   } });
   entry.auto.session.on('error', (m) => { error = m; });
-  entry.auto.session.on('telemetry', (t) => { entry.battery = t.batteryPct; });
+  entry.auto.session.on('telemetry', (t) => { entry.battery = t.batteryPct; if (t.batteryLow && !entry.low) { entry.low = true; tell(tr('hat fast keinen Strom mehr. Lade es bald.')); } });
   await entry.auto.session.connect();
   if (entry.auto.session.state !== 'connected') return error ? { error } : {};                  // it failed, or the chooser was closed
   if (cars.some((c) => c.auto.id === entry.auto.id && !demo.on)) { entry.auto.close(); return { error: tr('Dieses Auto ist schon verbunden.') }; }

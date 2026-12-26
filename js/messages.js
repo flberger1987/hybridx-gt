@@ -4,7 +4,7 @@ import { $ } from './state.js';
 import { onTap } from './tap.js';
 import { page, onPage } from './router.js';
 
-const RANK = ['off', 'link', 'gas', 'rival', 'race', 'halt', 'notice', 'tilt', 'job', 'remote', 'result', 'picture', 'place'];
+const RANK = ['off', 'link', 'gas', 'battery', 'rival', 'race', 'halt', 'notice', 'tilt', 'job', 'remote', 'result', 'picture', 'place'];
 const slots = new Map();
 let shown = null, timer = 0;
 

@@ -36,17 +36,18 @@ export function createAutoCar({ transport, track, level = 'calm', clock, tune = 
   session.on('lost', () => { pilot = null; letGo(); drive.linkLost(); });
   session.on('telemetry', (t) => {
     const at = locator.packet(t), pose = locator.pose(), time = now() / 1000, gap = packetAt === null ? 0 : Math.min(0.2, time - packetAt); packetAt = time;
-    drive.tile(t.tile); trace.packet(t, pose, slide.push, time);
+    drive.tile(t.tile); trace.packet(t, pose, slide.push, time, drive.frame().out);
     const was = off.state; off.packet(t, gap); if (off.state !== was) changed();
     if (slide.packet(t, pose, track)) { if (pilot) { pilot.slip(pose.piece); onEvent('slide', pose); } else if (manual()) drive.spin(); }
     if (!at.entered) return;
+    if (at.skipped.some((k) => track.codes[k] === 0x01)) { crossed++; lapAt = null; }       // the line was there, but when is not known
     if (at.piece !== null && track.codes[at.piece] === 0x01) { crossed++; if (lapAt !== null) { lap++; last = time - lapAt; best = Math.min(best ?? Infinity, last); onEvent('lap', { laps: lap, time: last }); } lapAt = time; }
-    if (pilot && at.piece !== null && pilot.piece(at.piece, pieceAt === null ? null : time - pieceAt, time, at.slipped)) onEvent('learned', { grip: pilot.grip });
+    if (pilot && at.piece !== null && pilot.piece(at.piece, pieceAt === null ? null : time - pieceAt, time, at.slipped, at.skipped, at.unsure)) onEvent('learned', { grip: pilot.grip });
     pieceAt = time;
   });
   // Off the track: slow down, learn the place, wait for the driver to put the car back and start it again.
   function changed() {
-    if (off.state) { const { piece } = locator.pose(); if (pilot && piece !== null) { pilot.slip(piece, 0.75); onEvent('learned', { grip: pilot.grip }); } pilot = finish = null; lapAt = null; trace.spoil(); if (manual()) drive.spin(); drive.autopilot(0, { down: OFF_RATE }); onEvent('off', { why: off.state }); } else onEvent('back', {});
+    if (off.state) { const { piece } = locator.pose(); if (pilot && piece !== null && off.state !== 'empty') { pilot.slip(piece, 0.75); onEvent('learned', { grip: pilot.grip }); } pilot = finish = null; lapAt = null; trace.spoil(); if (manual()) drive.spin(); drive.autopilot(0, { down: OFF_RATE }); onEvent('off', { why: off.state }); } else onEvent('back', {});
   }
   const api = {
     session, get id() { return id; }, get info() { return info; }, get driving() { return pilot !== null; }, get ending() { return pilot !== null && finish !== null; }, get off() { return off.state; }, get level() { return level; },
@@ -96,7 +97,7 @@ export function createAutoCar({ transport, track, level = 'calm', clock, tune = 
     get rolling() { return Math.abs(drive.frame().out) > 0.01; },
     // others: the places of all other cars.
     tick(dt, others) {
-      drive.signal({ slow: !!off.state || pace < Infinity, behind: tailing(api.place, others, track.length) }); const f = drive.tick(dt); locator.advance(dt, stepOf(f.out) / 127, f.sentSteer);
+      drive.signal({ slow: !!off.state || pace < Infinity, behind: tailing(api.place, others, track.length) }); const f = drive.tick(dt); locator.advance(dt, stepOf(f.out, f.auto) / 127, f.sentSteer);
       const was = off.state; off.advance(dt, locator.pose().v); if (off.state !== was) changed();
       for (const h of Object.values(by)) if (h.on && !h.locked && now() - h.heard > SILENT_MS) { h.hand.off(); h.locked = true; }
       if (manual() && !pilot) { const next = locator.next(); drive.ahead(next ? { code: next.code, gap: next.gap / FULL_SPEED_CM_S } : null); }

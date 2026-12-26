@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createDrive } from './js/drive.js';
 import { createGearbox } from './js/gearbox.js';
-import { LIGHT_BRAKE, stepOf } from './protocol.js';
+import { LIGHT_BRAKE, stepOf, stepFromFrame } from './protocol.js';
 
 const REAL = { mode: 'real', gearbox: 'auto', lights: true, blink: false, track: true };
 const ARCADE = { ...REAL, mode: 'arcade' };
@@ -160,3 +160,7 @@ console.log('drive tests passed');
   d.autopilot(0.4); d.tick(0.02); h.pedal(0.5); assert.ok(d.frame().auto, 'its Automodus goes on'); r.pedal(0.3); assert.ok(!d.frame().auto && d.frame().pedal === 0.3); r.off(); d.autopilot(0.4); d.lend(false); assert.ok(d.frame().gasLocked); h.pedal(0.5); assert.ok(d.frame().auto, 'a key that is held repeats: no new press'); h.pedal(0); h.pedal(0.5); assert.ok(!d.frame().gasLocked && !d.frame().auto);
   d.autopilot(0.4); d.lend(true); d.lend(false); h.pedal(-0.5); assert.ok(!d.frame().auto, 'the brake always counts'); }
 console.log('gentle stops ok');
+
+// More than full throttle: the Automodus may, the driver's hand never, also not right after taking over.
+{ const d = mk(ARCADE), step = () => stepFromFrame(d.packet()); d.autopilot(1.134, { up: 9 }); for (let i = 0; i < 50; i++) d.tick(0.02); assert.equal(step(), 144);
+  const h = d.hand('touch'); h.pedal(1); assert.ok(step() <= 127, `${step()}`); for (let i = 0; i < 100; i++) { d.tick(0.02); assert.ok(step() <= 127); } }

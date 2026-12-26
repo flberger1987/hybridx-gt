@@ -1,7 +1,7 @@
 // Run: node test.mjs
 import assert from 'node:assert/strict';
 import { crc8, drive, stepOf, raw, describe, batteryPctOf, tileName, REVERSE_CAP, DEFAULT_ASSIST,
-         LIGHT_HEAD, LIGHT_BRAKE, LIGHT_BLINK, TRACK_RAIL, TRACK_FREE } from './protocol.js';
+         LIGHT_HEAD, LIGHT_BRAKE, LIGHT_BLINK, TRACK_RAIL, TRACK_FREE, stepFromFrame } from './protocol.js';
 import { REVERSE_MAX } from './sim.js';
 
 // Frame bytes for the old buildCommand-style call: flags given as bits.
@@ -48,6 +48,9 @@ assert.equal(lab[14], TRACK_FREE);
 assert.equal(lab[19], crc8(Array.from(lab.slice(0, 19))));
 assert.equal(raw.command({ throttleDelta: -500 })[6], 0x9f);
 assert.equal(raw.command({ throttleDelta: 500 })[6], (0xdf + 127) & 0xff);
+// More than full throttle only when asked for, and never so much that the byte wraps into reverse.
+assert.equal(raw.command({ throttleDelta: 500, boost: true })[6], (0xdf + 144) & 0xff);
+for (const [u, boost, step] of [[1.05, false, 127], [1.05, true, 133], [9, true, 144], [1, true, 127], [-1, true, -64], [0, true, 0]]) assert.equal(stepFromFrame(drive({ throttle: u, boost }).bytes), step, `${u} ${boost}`);
 assert.equal(raw.command({ steer7: 300, steer9: -300 })[7], 127);
 assert.equal(raw.command({ steer7: 300, steer9: -300 })[9], 0x81);
 assert.equal(raw.command({ steer7: 40 })[9], 40);   // steer9 defaults to steer7
@@ -96,10 +99,12 @@ assert.equal(describe(tileFrame(0x7f)).tileName, 'Teil 0x7f');
 assert.equal(describe(tileFrame(0xff)).tile, null);
 assert.equal(describe(tileFrame(0xff)).tileName, null);
 
-// Battery percentage over the estimated 138..155 scale.
+// Battery percentage: empty at 129, where our car switched off (25.12.2026), full at 149, the most our cars ever sent.
 assert.equal(batteryPctOf(0), 0);
-assert.equal(batteryPctOf(138), 0);
-assert.equal(batteryPctOf(155), 100);
+assert.equal(batteryPctOf(129), 0);
+assert.equal(batteryPctOf(139), 50);
+assert.equal(batteryPctOf(149), 100);
+assert.deepEqual([133, 132].map((v) => describe(Uint8Array.from({ length: 20 }, (_, i) => (i === 10 ? v : 0))).batteryLow), [false, true]);
 assert.equal(batteryPctOf(255), 100);
 
 console.log('all protocol tests passed');

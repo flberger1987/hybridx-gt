@@ -1,5 +1,19 @@
 # Changes
 
+## 1.2.0
+
+- **The challenge:** our track, our car, 9.84 seconds. Beat it, see the README
+- The 3D picture is much more realistic: clouds, stronger sun, paint that mirrors the surroundings, depth of field. No more line on the road
+- The picture moves smoothly on fast screens
+- The Automodus knows where the car is even when it has read a piece late or not at all at high speed, and brakes in time
+- Only one tab drives the cars, a second one asks first
+- A warning when the battery is almost empty, and a clear message when it is. A full battery now shows 100 %, not 77 %
+- A command that hangs on the radio no longer stops the ones after it
+- Limit may go a little faster in plain curves, and gives more than full throttle on the straights
+- Analysis shows one lap like a race team does: speed, throttle and brake pressure, the gap to another lap, and where time is lost. Arrows show the way it goes
+- The Automodus is calmer on throttle and brake: the filter now knows how much the speed sensor jitters. On our track the best lap went from 10.11 to 9.84 s
+- After every start the Automodus drives two careful laps before it uses what it has learned
+
 ## 1.1.0
 
 - The Start page leads step by step to a race: car, track, cars and drivers, who races whom

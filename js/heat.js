@@ -10,7 +10,8 @@ const de = (v, d = 2) => number(v, d);
 // from, to: the ends of the scale. of(lap): the values of a lap from lapdata.js.
 export const QUANTITIES = {
   v:     { name: tr('Tempo'), ramp: BLUE, from: 40, to: 170, show: (v) => `${de(v / 100)} m/s`, ends: [tr('langsam'), tr('schnell')] },
-  along: { name: tr('Gas und Bremse'), ramp: BRAKE, from: -0.18, to: 0.18, show: (v) => `${de(v)} g`, ends: [tr('bremst'), tr('beschleunigt')] },
+  pedal: { name: tr('Gas und Bremse'), ramp: BRAKE, from: -1, to: 1, show: (v) => (v < 0 ? tr('Bremse {0} %', Math.round(-v * 100)) : tr('Gas {0} %', Math.round(v * 100))), ends: [tr('bremst'), tr('Gas')] },
+  along: { name: tr('Längskraft'), ramp: BRAKE, from: -0.18, to: 0.18, show: (v) => `${de(v)} g`, ends: [tr('bremst'), tr('schiebt')] },
   g:     { name: tr('Querkraft'), ramp: AMBER, from: 0, to: 0.3, show: (v) => `${de(Math.abs(v))} g`, ends: [tr('wenig'), tr('viel')], size: true },
   push:  { name: tr('Rutschen'), ramp: AMBER, from: 0, to: 0.2, show: (v) => `${de(Math.abs(v))} g`, ends: [tr('hält'), tr('rutscht')], size: true },
 };

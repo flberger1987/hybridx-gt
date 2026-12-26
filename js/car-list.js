@@ -17,7 +17,7 @@ import { formatLap } from './laps.js';
 import * as rivals from './rivals.js';
 
 const LEVELS = { calm: tr('Ruhig'), fast: tr('Zügig'), limit: tr('Limit') }, AIDS = { sport: tr('Sport'), comfort: tr('Komfort'), kids: tr('Kinder'), off: tr('Aus') };
-let app = null, picked = 'me', link = tr('nicht verbunden'), battery = null;
+let app = null, picked = 'me', link = tr('nicht verbunden'), battery = null, low = false;
 // Why there is no Bluetooth, for this page and „Start“.
 export const bluetooth = { ok: true, reason: '' };
 
@@ -160,9 +160,9 @@ export function initCarList(a) {
   if (!LOCAL) $('phones').hidden = true;         // needs the server on this computer
   session.on('state', ({ state, name, attempt }) => {
     link = state === 'connecting' ? (name ? tr('verbinde mit {0} …', name) : tr('wähle dein Auto im Fenster des Browsers')) : state === 'connected' ? name : state === 'reconnecting' ? tr('verbinde neu… (Versuch {0})', attempt) : tr('nicht verbunden');
-    if (state !== 'connected') battery = null; sync();
+    if (state !== 'connected') { battery = null; low = false; message('battery', null); } sync();
   });
-  session.on('telemetry', (t) => { battery = t.batteryPct; });
+  session.on('telemetry', (t) => { battery = t.batteryPct; if (t.batteryLow && !low) { low = true; message('battery', { text: tr('Der Akku ist fast leer. Lade dein Auto bald.'), tone: 'warn', close: true }); } });
   session.on('closed', () => { link = tr('getrennt'); sync(); });
   session.on('writeFailed', (m) => { link = tr('Sendefehler: {0}', m); });
   session.on('error', (m) => message('notice', { text: m, tone: 'warn', close: true }));

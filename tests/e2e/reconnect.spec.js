@@ -53,3 +53,13 @@ test.describe('auto-reconnect', () => {
 
   // The keyboard gas lock is covered in drive.test.mjs; the touch test above is the end-to-end smoke test.
 });
+
+// Two tabs could drive the same car at once, and both sent.
+test('only one tab drives: the second asks, takes over, and the first lets its car go', async ({ app: p, context }) => {
+  await connect(p); await expect(p.locator('#elsewhere')).toBeHidden();
+  const q = await context.newPage(); await q.goto('/'); await expect(q.locator('#elsewhere')).toBeVisible(); await q.keyboard.press('Escape'); await expect(q.locator('#elsewhere')).toBeVisible(); expect(await p.evaluate(() => window.__bt.connected)).toBe(true);
+  await q.click('#elsewhereTake'); await expect(q.locator('#elsewhere')).toBeHidden(); await expect(p.locator('#elsewhere')).toBeVisible(); await expect.poll(() => p.evaluate(() => window.__bt.connected)).toBe(false);
+  // A third one waits in line and is free by itself when the second closes. A reload does not ask.
+  const r = await context.newPage(); await r.goto('/'); await expect(r.locator('#elsewhere')).toBeVisible(); await q.reload(); await expect.poll(() => q.evaluate(() => window.__hybridxReady)).toBe(true); await q.close(); await expect(r.locator('#elsewhere')).toBeHidden(); await r.close();
+  await p.reload(); await expect.poll(() => p.evaluate(() => window.__hybridxReady)).toBe(true); await expect(p.locator('#elsewhere')).toBeHidden();
+});

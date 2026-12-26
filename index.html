@@ -131,18 +131,34 @@
         <div class="tools"><select id="mapWho" aria-label="Auto" hidden></select><div class="segments" id="mapKeys" role="group" aria-label="Farbe der Linie"></div></div>
         <div class="plan"><canvas id="mapCanvas" aria-label="Strecke mit der gefahrenen Linie"></canvas><p class="scale"><span id="mapLow"></span><i id="mapRamp"></i><span id="mapHigh"></span></p><div id="mapTip" hidden></div></div>
         <div id="pastStrip" class="strip"><figure><figcaption>Tempo, letzte 12 Sekunden</figcaption><canvas id="pastSpeed"></canvas></figure><figure><figcaption>Gas und Bremse als Kraft: oben schiebt, unten bremst</figcaption><canvas id="pastForce"></canvas></figure></div>
+        <div id="lapStrip" class="strip" hidden>
+          <figure><figcaption>Tempo <span class="way">Fahrtrichtung</span> <span class="legend"><i class="now"></i>gewählte Runde <i class="best"></i>Vergleich</span></figcaption><canvas id="lapSpeed"></canvas></figure>
+          <figure><figcaption>Gas und Bremsdruck <span class="legend"><i class="gas"></i>Gas <i class="brake"></i>Bremse <i class="best"></i>Vergleich</span></figcaption><canvas id="lapPedals"></canvas></figure>
+          <figure><figcaption>Abstand zum Vergleich: steigt die Linie, verliert die Runde Zeit</figcaption><canvas id="lapGap"></canvas></figure>
+        </div>
         <div id="tuneStrip" class="strip" hidden>
           <figure><figcaption>Tempo über der Strecke <span class="legend"><i class="now"></i>jetzt <i class="best"></i>beste Runde <i class="last"></i>letzte Runde <i class="plan"></i>Plan</span></figcaption><canvas id="tuneChart"></canvas></figure>
           <figure><figcaption>Rutschen über der Strecke <span class="legend"><i class="now"></i>jetzt <i class="last"></i>letzte Runde <i class="plan"></i>Grenze</span></figcaption><canvas id="tuneSlide"></canvas></figure>
         </div>
         <aside>
-          <div class="segments" role="group" aria-label="Ansicht"><button id="tabValues">Werte</button><button id="tabTune">Abstimmung</button></div>
+          <div class="segments" role="group" aria-label="Ansicht"><button id="tabValues">Werte</button><button id="tabLap">Runde</button><button id="tabTune">Abstimmung</button></div>
           <div id="values">
             <p class="big"><b id="mapSpeed" class="num">0,00</b> m/s</p>
             <dl><dt>Gas</dt><dd id="mapGas"></dd><dt>Längs</dt><dd id="mapAlong"></dd><dt>Quer</dt><dd id="mapSide"></dd><dt>Rutschen</dt><dd id="mapSlide"></dd><dt>Letzte Runde</dt><dd id="mapLast"></dd><dt>Beste Runde</dt><dd id="mapBest"></dd></dl>
             <canvas id="forceCanvas" aria-label="Kräfte am Auto"></canvas>
             <div class="entry"><div><b id="map3dName">Farben im 3D-Bild</b><p>Dieselbe Linie liegt auch auf der Strecke in der Fahrt.</p></div><button id="map3d" class="switch" role="switch" aria-labelledby="map3dName"><i></i><span></span></button></div>
             <p class="muted small">Dicke Linie: diese Runde. Dünne Linie: letzte Runde. Die Lage in der Spur ist aus Querkraft und Tempo geschätzt, das Auto meldet sie nicht.</p>
+          </div>
+          <div id="lapPanel" hidden>
+            <div id="lapPick" class="segments" role="group" aria-label="Runde wählen"><button data-lap="now">Diese</button><button data-lap="last">Letzte</button><button data-lap="best">Beste</button></div>
+            <p id="lapNone" class="muted">Noch keine ganze Runde. Sie erscheint, sobald das Auto zweimal über Start/Ziel gefahren ist.</p>
+            <div id="lapFacts" hidden>
+              <p class="big"><b id="lapTime" class="num"></b></p><p id="lapDiff" class="small"></p>
+              <dl><dt>Vollgas</dt><dd id="lapFull"></dd><dt>Bremse</dt><dd id="lapBrakes"></dd><dt>Höchsttempo</dt><dd id="lapTop"></dd></dl>
+              <p id="lapAt" class="small"></p>
+              <div id="lapLostBox"><h2>Hier verliert die Runde Zeit</h2><ol id="lapLost"></ol></div>
+              <p class="muted small">Das Auto bremst mit dem Motor. Der Bremsdruck zeigt, wie weit das Gas unter dem Tempo der Räder liegt, 100 % ist das Meiste, was die Reifen halten.</p>
+            </div>
           </div>
           <div id="tunePanel" hidden>
             <p class="live"><b id="tuneLaps"></b><span id="tuneNow"></span></p>
@@ -250,6 +266,7 @@
   <div id="rotate">Halte das Handy quer.<br>Linker Daumen: Gas. Rechter Daumen: Lenkung.</div>
 </section>
 
+<dialog id="elsewhere" aria-labelledby="elsewhereTitle"><h2 id="elsewhereTitle">Die App ist schon offen</h2><p>In einem anderen Tab oder Fenster. Nur eines darf die Autos steuern. Machst du hier weiter, trennt das andere seine Autos.</p><button id="elsewhereTake" class="primary">Hier weitermachen</button></dialog>
 <dialog id="pair" aria-labelledby="pairTitle">
   <header><img id="pairPhoto" alt="" width="96" height="51"><h2 id="pairTitle"></h2><button id="pairClose" class="iconbtn quiet" aria-label="Schließen"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></header>
   <svg id="pairQr" role="img" aria-label="QR-Code für das Handy" hidden></svg><p id="pairText"></p><b id="pairLink"></b>

@@ -21,6 +21,7 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     // iPhone 13 landscape, but always run on chromium (hasTouch + isMobile)
     ...devices['iPhone 13 landscape'],
+    locale: 'de-DE',                                   // the texts in the tests are German; other languages: lang.spec.js
     defaultBrowserType: 'chromium',
     browserName: 'chromium',
     trace: 'off',

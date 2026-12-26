@@ -9,6 +9,7 @@ import { createSky, loadSky, SKIES } from './scenery/sky.js';
 import { createPicture } from './post.js';
 import { CAMERAS, createCameras, tvPlaces } from './cameras.js';
 import { loadCar, loadRival } from './supercar.js';
+import { createProbe } from './probe.js';
 
 export { CAMERAS };
 const MOST_PIXELS = 6.5e6;                   // more than this nobody sees, but every graphics chip feels it
@@ -32,9 +33,9 @@ export async function createWorld(canvas, { carId, daytime = 'day', onProgress =
   renderer.shadowMap.enabled = !software; renderer.shadowMap.type = THREE.PCFShadowMap;
   onProgress('Lade Fahrzeug und Himmel');
 
-  const known = (name) => (SKIES[name] ? name : 'day');
-  const [car, scenery] = await Promise.all([loadCar(carId), document.fonts?.load('600 40px "Saira Condensed"').catch(() => {}).then(() => createScenery({ fine: !phone && !software })), loadSky(known(daytime))]);
-  const sky = createSky(renderer, scenery.noise), picture = createPicture(renderer, { software, phone }), cameras = createCameras();
+  const probe = software || phone ? null : createProbe(renderer), known = (name) => (SKIES[name] ? name : 'day');
+  const [car, scenery] = await Promise.all([loadCar(carId, probe), document.fonts?.load('600 40px "Saira Condensed"').catch(() => {}).then(() => createScenery({ fine: !phone && !software })), loadSky(known(daytime))]);
+  const sky = createSky(renderer, scenery.noise, software ? { width: 512, steps: 16, looks: 1 } : phone ? { width: 2048, steps: 48, looks: 2 } : {}), picture = createPicture(renderer, { software, phone }), cameras = createCameras();
 
   const scene = new THREE.Scene(), carScene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0xffffff, 0.002); scene.add(sky.dome);
@@ -74,7 +75,7 @@ export async function createWorld(canvas, { carId, daytime = 'day', onProgress =
   let asked = null;
   async function setDaytime(name) {
     asked = known(name); const mine = asked; await loadSky(mine); if (asked !== mine) return;      // the last call wins
-    const next = await sky.set(mine); if (S && S.light === next.light) return; S = next; sunDir = S.sun;
+    const next = await sky.set(mine); if (asked !== mine || (S && S.name === mine)) return; S = { ...next, name: mine, light: sky.show(mine, next) }; sunDir = S.sun;
     scene.environment = carScene.environment = S.light; scene.environmentIntensity = S.env; carScene.environmentIntensity = S.env * 1.05;
     for (const l of [sun, carSun]) { l.color.set(S.sunColour); l.intensity = S.strength; }
     scene.fog.density = S.thick; fill.intensity = S.fill; picture.look(S); scenery.setDaytime(S); fitSun();
@@ -111,20 +112,20 @@ export async function createWorld(canvas, { carId, daytime = 'day', onProgress =
   function setTrack(t) {
     if (circuit) { scene.remove(circuit.group); circuit.dispose(); }
     onProgress('Baue Rennstrecke');
-    track = t; path = softLine(t); circuit = scenery.build(t); scene.add(circuit.group); tv = tvPlaces(circuit); cameras.reset(); picture.cut(); fitSun();
+    track = t; path = softLine(t); circuit = scenery.build(t); scene.add(circuit.group); tv = tvPlaces(circuit); cameras.reset(); picture.cut(); probe?.cut(); fitSun();
   }
 
-  // A line on the road. The autopilot's plan (pilot.js): blue = gas, white = hold, red = brake. Or what was driven
-  // (telemap.js), then every point has its colour; null = nothing there.
+  // A line on the road: what was driven (telemap.js), every point with its colour, null = nothing there. The road stays
+  // free otherwise; what the autopilot plans is shown on the page "Analyse".
   let guide = null;
-  function setLine(plan) {
+  function setLine(line) {
     if (guide) { scene.remove(guide); guide.geometry.dispose(); guide.material.dispose(); guide = null; }
-    if (!plan || !path) return;
-    const n = plan.length, pos = [], col = [], idx = [];
-    plan.forEach(({ offset, rate, colour }, i) => {
-      const s = i / n * track.length, k = Math.max(-1, Math.min(1, (rate ?? 0) / 1.6)), c = colour ? colour.map((v) => v ** 2.2) : k < 0 ? [1, 1 + k * 0.85, 1 + k * 0.9] : [1 - k * 0.85, 1 - k * 0.45, 1];
+    if (!path || !line?.some((q) => q.colour)) return;
+    const n = line.length, pos = [], col = [], idx = [];
+    line.forEach(({ offset, colour }, i) => {
+      const s = i / n * track.length, c = (colour ?? [0, 0, 0]).map((v) => v ** 2.2);
       for (const side of [-0.45, 0.45]) { const q = toWorld(onLine(s, offset + side)); pos.push(q.x, ROAD_Y + 0.03, q.z); col.push(...c); }
-      const a = i * 2, b = (i + 1) % n * 2; if (colour !== null && plan[(i + 1) % n].colour !== null && (colour || i % 2 === 0)) idx.push(a, a + 1, b, a + 1, b + 1, b);
+      const a = i * 2, b = (i + 1) % n * 2; if (colour && line[(i + 1) % n].colour) idx.push(a, a + 1, b, a + 1, b + 1, b);
     });
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
     guide = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide })); guide.renderOrder = 1; scene.add(guide);
@@ -140,7 +141,7 @@ export async function createWorld(canvas, { carId, daytime = 'day', onProgress =
     for (const r of list) {
       if (others.has(r.key)) { others.get(r.key).model?.setCar(r.car); continue; }
       const o = { pivot: new THREE.Group(), model: null, steer: 0, v: 0, s: null }; others.set(r.key, o); o.pivot.visible = false; scene.add(o.pivot);
-      loadRival(r.car).then(async (m) => { moves(m.root, 3); await ready(renderer, m.root, camera, { home: scene, targets: [picture.frame], shadows: picture.frame }); if (others.get(r.key) !== o) return m.dispose(); o.model = m; o.pivot.add(m.root); const shade = contact.clone(); shade.visible = true; shade.position.y = 0.012; o.pivot.add(shade); });
+      loadRival(r.car, probe).then(async (m) => { moves(m.root, 3); await ready(renderer, m.root, camera, { home: scene, targets: [picture.frame], shadows: picture.frame }); if (others.get(r.key) !== o) return m.dispose(); o.model = m; o.pivot.add(m.root); const shade = contact.clone(); shade.visible = true; shade.position.y = 0.012; o.pivot.add(shade); });
     }
   }
   function moveRivals(dt) {
@@ -163,7 +164,7 @@ export async function createWorld(canvas, { carId, daytime = 'day', onProgress =
     frames++; sum += dt; if (frames < 50) return;
     const mean = sum / frames; frames = sum = 0; slow = mean > 1 / 38 ? slow + 1 : 0;
     if (slow < 2) return;
-    slow = 0; if (ratio > 1.3) { ratio = Math.max(1, ratio * 0.8); w = 0; } else if (!picture.weaker() && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); w = 0; }
+    slow = 0; if (ratio > 1.3) { ratio = Math.max(1, ratio * 0.8); w = 0; } else if (!picture.weaker() && !probe?.drop() && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); w = 0; }
   }
 
   // Call once after the first setTrack and wait: from then on the first picture comes without a pause.
@@ -209,6 +210,7 @@ export async function createWorld(canvas, { carId, daytime = 'day', onProgress =
       const f = new THREE.Vector3(p.x, 0, p.z), grid = 26 / nearSun.shadow.mapSize.x * 8; f.x = Math.round(f.x / grid) * grid; f.z = Math.round(f.z / grid) * grid;      // steps: the shadow edges do not crawl
       nearSun.target.position.copy(f); nearSun.position.copy(f).addScaledVector(sunDir, 45); cabinSun.target.position.copy(pivot.position); cabinSun.position.copy(pivot.position).addScaledVector(sunDir, 14);
       picture.render(scene, camera, carScene, carCamera, { dt, time, spill: S.spill, movers: around.length > 0, hidden: !inside, crisp: inside }); if (inside) renderBack(p, yaw);
+      const i = Math.floor((((s * M) % circuit.length) + circuit.length) % circuit.length / circuit.length * (circuit.pts.length - 1)); probe?.update(scene, p, speed, dt, circuit.rails[1][i] - lateral * M, circuit.rails[0][i] + lateral * M);
     },
   };
 }

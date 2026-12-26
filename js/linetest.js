@@ -23,7 +23,7 @@ export function createLineTest(track) {
     get progress() { return [Math.min(PLAN.length, step + 1), PLAN.length]; },
     // Every packet. speed: of the wheels, cm/s. at: from the locator. dt: s since the last packet.
     packet(speed, at, dt) {
-      if (done) return; way += Math.max(0, speed ?? 0) * dt; if (at?.slipped) bad = true; if (!at?.entered) return;
+      if (done) return; way += Math.max(0, speed ?? 0) * dt; if (at?.slipped || at?.skipped?.length || at?.unsure) bad = true; if (!at?.entered) return;
       if (at.piece === null) { bad = true; way = 0; return; }
       const last = (at.piece + track.codes.length - 1) % track.codes.length; if (turn[last]) { over += Math.sign(turn[last]) * (way - track.lengths[last]); seen++; } way = 0;
       if (track.codes[at.piece] !== 0x01) return;

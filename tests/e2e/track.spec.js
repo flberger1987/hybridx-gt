@@ -206,6 +206,20 @@ test.describe('tuning', () => {
   });
 });
 
+test.describe('one lap', () => {
+  test.use({ settings: { mode: 'arcade', aids: 'sport', trackCodes: RING, camera: 'none' }, begin: 'start' });
+  test('shows speed, gas and brake against another lap and where it loses time', async ({ app: p, errors }) => {
+    await connectDemo(p); await p.keyboard.press('KeyR'); await expect(p.locator('#lapStrip')).toBeVisible(); await expect(p.locator('#lapNone')).toBeVisible(); await expect(p.locator('#pastStrip')).toBeHidden();
+    // Three laps: the first is not whole, the last one is slow on the fourth piece.
+    await p.evaluate(async () => { const { own } = await import('/js/track-panel.js'), { laps, track } = own.trace; laps.lap(null); for (const slow of [null, 3]) { let t = 0; for (let s = 0; s < track.length; s += 2) { const v = track.starts.findLastIndex((x) => x <= s) === slow ? 40 : 80; t += 2 / v; laps.add({ known: true, s, v }, 0, 0, 0, 0, v < 80 ? -0.5 : 0.6, t); } laps.lap(t); } });
+    await expect(p.locator('#lapFacts')).toBeVisible(); await expect(p.locator('#lapDiff')).toContainText('gegen beste Runde'); await expect(p.locator('#lapLost li').first()).toContainText('Teil 4'); await expect(p.locator('#mapKeys')).toBeHidden();
+    const box = await p.locator('#lapPedals').boundingBox(); await p.locator('#lapPedals').hover({ position: { x: box.width * 0.9, y: 30 } }); await expect(p.locator('#lapAt')).toContainText('Gas 60 %');
+    await p.click('#lapPick [data-lap="best"]'); await expect(p.locator('#lapDiff')).toContainText('gegen letzte Runde'); await expect(p.locator('#lapLostBox')).toBeHidden();
+    await p.click('#tabValues'); await expect(p.locator('#lapStrip')).toBeHidden(); await expect(p.locator('#mapKeys')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('brake test', () => {
   test.use({ settings: { mode: 'arcade', aids: 'sport', pilotLevel: 'fast', trackCodes: RING, camera: 'none' }, begin: 'start' });
   test('runs on the straight, lap by lap, and sets the brake pressure', async ({ app: p }) => {

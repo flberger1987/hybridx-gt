@@ -5,7 +5,7 @@ import { TUNE } from './pilot.js';
 import { createLapData } from './lapdata.js';
 import { createTuner } from './tuner.js';
 import { isCurve } from './track.js';
-import { tileName } from '../protocol.js';
+import { tileName, MOST_BOOST } from '../protocol.js';
 import { settings, cfg } from './settings.js';
 import { $ } from './state.js';
 import { paper, FONT, INK, MUTED, GRID } from './telemap.js';
@@ -31,7 +31,7 @@ const KEYNAMES = Object.fromEntries(VALUES.map((v) => [v.key, v.name]));
 
 let app = null, laps = null, track = null, tuner = null, slid = false, lapAt = null, painted = 0, push = 0, pose = null;
 const inputs = {};
-export const limits = Object.fromEntries(VALUES.map((v) => [v.key, [v.min, v.max]]));
+export const limits = { ...Object.fromEntries(VALUES.map((v) => [v.key, [v.min, v.max]])), boost: [1, MOST_BOOST] };      // boost: more than full throttle on the straights, only by command so far
 export const words = (values) => Object.entries(values).map(([k, v]) => { const d = VALUES.find((q) => q.key === k); return d ? `${d.name} ${d.show(v)}` : k === 'learn' ? tr('Lernen {0}', v ? tr('an') : tr('aus')) : k; }).join(', ');
 export const tune = () => ({ ...TUNE, ...cfg.tune });
 
@@ -78,8 +78,8 @@ export function draw() {
   const plan = app.plan(), L = track?.length, abs = (v) => v?.map((q) => (q === null ? null : Math.abs(q)));
   if (laps) {
     const last = laps.last !== laps.best ? laps.last : null, limit = tune().slide;
-    plot('tuneChart', [0, 175], [[50, '0,5'], [100, '1 m/s'], [150, '1,5']], [[plan && Array.from({ length: 200 }, (_, i) => plan((i + 0.5) / 200 * L)), LINES.plan, 1.5, [5, 4]], [last?.v, LINES.last, 1.5], [laps.best?.v, LINES.best, 1.5], [laps.now.v, LINES.now, 2]]);
-    plot('tuneSlide', [0, 0.4], [[0, '0'], [0.2, '0,2 g']], [[new Array(100).fill(limit), LINES.plan, 1.5, [5, 4]], [abs(laps.last?.push), LINES.last, 1.5], [abs(laps.now.push), LINES.now, 2]]);
+    plot('tuneChart', [0, 175], [[50, de(0.5, 1)], [100, '1 m/s'], [150, de(1.5, 1)]], [[plan && Array.from({ length: 200 }, (_, i) => plan((i + 0.5) / 200 * L)), LINES.plan, 1.5, [5, 4]], [last?.v, LINES.last, 1.5], [laps.best?.v, LINES.best, 1.5], [laps.now.v, LINES.now, 2]]);
+    plot('tuneSlide', [0, 0.4], [[0, '0'], [0.2, `${de(0.2, 1)} g`]], [[new Array(100).fill(limit), LINES.plan, 1.5, [5, 4]], [abs(laps.last?.push), LINES.last, 1.5], [abs(laps.now.push), LINES.now, 2]]);
   }
   put($('tuneNow'), tr('Tempo {0} m/s · Rutschen {1} g', de(pose ? Math.abs(pose.v) / 100 : 0), de(push)));
   put($('tuneLaps'), laps ? tr('Letzte {0} · Beste {1}', sec(laps.last?.time), sec(laps.best?.time)) : tr('Keine Strecke'));

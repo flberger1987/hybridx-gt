@@ -76,7 +76,7 @@ export function createDrive({ cfg, sim = createSim(), now = () => performance.no
     sentSteer = auto !== null ? sentSteer + Math.max(-AUTO_STEER * dt, Math.min(AUTO_STEER * dt, how.steer - sentSteer)) : aids.steer(steer, dt, cfg);
     const byItself = auto !== null || !!stopping?.track;
     cur = encode({ steer: sentSteer, throttle: out, track: cfg.track || byItself, head: engineOn && cfg.lights && on.head, blink: engineOn && (cfg.blink || on.blink),
-                   brake: engineOn && on.brake, assist: byItself ? DEFAULT_ASSIST : cfg.assist }).bytes;
+                   brake: engineOn && on.brake, assist: byItself ? DEFAULT_ASSIST : cfg.assist, boost: auto !== null }).bytes;
     const key = cur.join();
     if (key === curKey) return;
     curKey = key;

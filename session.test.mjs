@@ -125,6 +125,16 @@ const frame = (batt = 150, tile = 3) => { const b = new Uint8Array(20); b[10] = 
   await clock.advance(45); assert.equal(count('writeFailed'), 1); assert.equal(car.writes.length, 0);
   await clock.advance(45); assert.equal(count('writeFailed'), 1); assert.equal(car.writes.length, 1); }
 
+// A write that hangs does not stop the stream: after 300 ms the next one goes out with the newest value, and when the old
+// one comes back after all it changes nothing.
+{ const { clock, car, session, box, count } = mk({});
+  await session.connect(); await clock.advance(100); car.writeMs = 2000; box.value = 1; session.pump(); await clock.advance(30);
+  const n = car.writes.length; car.writeMs = 0; box.value = 7;
+  await clock.advance(200); assert.equal(car.writes.length, n, 'it still waits');
+  await clock.advance(150); assert.ok(car.writes.length > n, 'the stream goes on'); assert.equal(car.writes.at(-1)[0], 7); assert.equal(count('writeFailed'), 1);
+  const m = car.writes.length; await clock.advance(450); assert.ok(car.writes.length - m >= 8 && car.writes.length - m <= 11, `steady again: ${car.writes.length - m}`);
+  await clock.advance(1500); const k = car.writes.length; await clock.advance(450); assert.ok(car.writes.length - k >= 8 && car.writes.length - k <= 11); assert.equal(count('writeFailed'), 1); }
+
 // Closing the chooser is not an error; a real failure is, with its message.
 { const { car, session, count, log } = mk();
   car.cancelNextChooser(); await session.connect();

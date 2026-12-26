@@ -10,6 +10,36 @@ Drive your Carrera HYBRID cars from the browser: 3D cockpit, autopilot, races ag
 
 > A hobby project with no connection to Carrera or Stadlbauer Marketing + Vertrieb GmbH. "Carrera" and "HYBRID" are their trademarks. Use it at your own risk.
 
+## The challenge: beat 9.84 seconds
+
+This is our track at home, and this yellow Ferrari 296 GT3 went round it in **9.84 s**. On autopilot, 26 December 2026. Can you do better?
+
+![Our track from above: 25 numbered pieces, start/finish between 25 and 1](docs/img/challenge-track.svg)
+
+| | |
+|---|---|
+| ![The yellow Ferrari 296 GT3 on the track](docs/img/challenge-car.jpg) | ![The record lap in the analysis: speed, throttle, brake pressure](docs/img/lap.jpg) |
+| The car to beat | The lap to beat |
+
+**Build it:** 25 pieces, 10.42 m, on 4.46 x 2.12 m of floor. One start/finish, 14 straights, 10 curves. In driving order: start/finish, straight, left, 2 right, 2 straights, 2 right, 6 straights, left, 2 right, straight, right, straight, right, 3 straights.
+
+**Rules**
+
+1. An original Carrera HYBRID car, not modified. Cleaning tyres and track is allowed, and worth it.
+2. By hand or on autopilot, with any tuning you like.
+3. One flying lap from line to line, on the track all the way, timed by HybridX GT.
+4. Post your time in the [challenge thread](https://github.com/flberger1987/hybridx-gt/issues/1) with a screenshot of **Analysis**, **Lap**, **Best**.
+
+| | Lap | Car | Driven by | |
+|---|---|---|---|---|
+| 1 | **9.84 s** | Ferrari 296 GT3 Evo (50051034) | Autopilot, pace Limit | [flberger1987](https://github.com/flberger1987), version 1.2.0 |
+
+<details><summary>How we did it</summary>
+
+Scan the track, then **Analysis**, **Tuning**, **Measure steering** once, so the autopilot drives the racing line. Pace Limit with cornering speed 120 %, acceleration 175 %, braking 100 %, top speed 125 %, slide limit 0.16 g. It learns lap by lap: the first counted lap took 10.50 s, the seventh 9.84 s.
+
+</details>
+
 ## What it does
 
 - **Drive yourself** with the keyboard, touch, or an Xbox, PlayStation or Switch controller
@@ -18,7 +48,7 @@ Drive your Carrera HYBRID cars from the browser: 3D cockpit, autopilot, races ag
 - **Your phone as the remote:** scan the QR code, pick a car, go
 - **3D view** of your own track from the cockpit, behind the car, the front or TV cameras
 - **Engine sound** for each brand, brake lights and headlight flashes like in real racing
-- **Analysis:** speed, forces and the driven line in colour on the track
+- **Analysis:** speed, forces and the driven line in colour on the track, and one lap with throttle, brake pressure and the gap to your best
 - **Eight languages:** English, German, Spanish, French, Italian, Dutch, Polish, Portuguese
 
 | | |

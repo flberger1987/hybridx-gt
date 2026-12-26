@@ -15,7 +15,7 @@ export const toWorld = (p) => ({ x: p.x * M, z: -p.y * M, h: p.h });
 // Materials and pictures are made once and kept; a new track only builds new shapes.
 // fine: false on weak devices, then with fewer trees, tyres and blades of grass.
 export async function createScenery({ fine = true } = {}) {
-  const noise = createNoise(), time = { value: 0 }, plants = await plantMaterials();
+  const noise = createNoise(), time = { value: 0 }, plants = await plantMaterials(fine);
   const materials = { ...surfaceMaterials(noise), ...barrierMaterials(noise), ...buildingMaterials(time), ...plants };
   return {
     noise, time, materials,
@@ -42,6 +42,8 @@ function buildCircuit(track, materials, fine) {
   // Turned right over the lap = driven clockwise = the left side is the outside.
   const outer = pts[n - 1].h - pts[0].h >= 0 ? -1 : 1, tone = (side) => (side === outer ? 'Out' : 'In');
   pts.forEach((p, i) => { p.i = i; p.bend = bend[i]; p.line = clamp((b1[i] - 0.75 * b2[i]) * 110, -3.6, 3.6); p.turn = turn[i]; p.load = clamp(load[i]); });
+  // Nobody drives a zigzag: between a left and a right bend the line changes sides over some length.
+  soft(pts.map((p) => p.line), 15).forEach((v, i) => { pts[i].line = v; });
   // Kerbs go on through the short gap between two curves.
   const wide = Math.round(2.6 / step), most = turn.map((_, i) => { let m = 0; for (let k = -wide; k <= wide; k++) m = Math.max(m, Math.abs(turn[(i + k + n - 1) % (n - 1)])); return m; }); soft(most, 3).forEach((v, i) => { pts[i].kerb = v; });
 
